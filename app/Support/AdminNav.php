@@ -25,6 +25,7 @@ class AdminNav
                 'count_label' => __(':count laporan menunggu', ['count' => $reports])],
             ['key' => 'submissions', 'href' => route('admin.submissions'), 'label' => __('Kiriman'), 'count' => $pending,
                 'count_label' => __(':count kiriman menunggu', ['count' => $pending])],
+            ['key' => 'usability', 'href' => route('admin.usability'), 'label' => __('Uji kegunaan')],
         ];
 
         return array_map(fn ($t) => $t + ['active' => $t['key'] === $active], $tabs);

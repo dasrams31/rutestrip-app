@@ -10,6 +10,7 @@ use App\Http\Controllers\RouteController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SusResponseController;
+use App\Http\Controllers\UsabilityTestController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -79,6 +80,10 @@ Route::post('/search', [SearchController::class, 'search'])->name('search.submit
 Route::get('/evaluation/sus', [SusResponseController::class, 'create'])->name('evaluation.sus.create');
 Route::post('/evaluation/sus', [SusResponseController::class, 'store'])->name('evaluation.sus.store');
 
+// Usability test of the app prototype (six tasks + SUS)
+Route::get('/uji-kegunaan', [UsabilityTestController::class, 'create'])->name('usability.create');
+Route::post('/uji-kegunaan', [UsabilityTestController::class, 'store'])->middleware('throttle:10,1')->name('usability.store');
+
 // Documentation
 Route::get('/arsitektur', function () {
     return view('architecture');
@@ -137,6 +142,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/pengguna', [\App\Http\Controllers\Admin\AdminUserController::class, 'index'])->name('users.index');
     Route::get('/pengguna/{user}', [\App\Http\Controllers\Admin\AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
     Route::post('/pengguna/{user}/peran', [\App\Http\Controllers\Admin\AdminUserController::class, 'updateRole'])->whereNumber('user')->name('users.role');
+    Route::get('/uji-kegunaan', [UsabilityTestController::class, 'index'])->name('usability');
+    Route::get('/uji-kegunaan/export', [UsabilityTestController::class, 'export'])->name('usability.export');
     Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityController::class, 'index'])->name('activity');
     Route::get('/log', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('logs');
     Route::get('/moderasi', [\App\Http\Controllers\Admin\AdminModerationController::class, 'index'])->name('moderation');
