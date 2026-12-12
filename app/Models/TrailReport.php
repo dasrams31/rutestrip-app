@@ -44,6 +44,43 @@ class TrailReport extends Model
         return $query->where('status', self::APPROVED)->whereDate('hiked_on', '>=', now()->subDays(self::FRESH_DAYS)->toDateString());
     }
 
+    /** Form rules, shared by the website form and the mobile API. */
+    public static function rules(): array
+    {
+        return [
+            'hiked_on' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . now()->subDays(self::FRESH_DAYS)->toDateString()],
+            'state'    => ['required', \Illuminate\Validation\Rule::in(self::STATES)],
+            'water'    => ['nullable', \Illuminate\Validation\Rule::in(self::WATER)],
+            'note'     => ['required', 'string', 'min:20', 'max:600'],
+        ];
+    }
+
+    public static function messages(): array
+    {
+        return [
+            'hiked_on.before_or_equal' => __('Tanggal pendakian tidak boleh di masa depan.'),
+            'hiked_on.after_or_equal'  => __('Laporan hanya untuk pendakian dalam :days hari terakhir.', ['days' => self::FRESH_DAYS]),
+            'note.min'                 => __('Tulis minimal 20 huruf supaya pendaki lain tahu apa yang kamu temui.'),
+        ];
+    }
+
+    /** Files the report for [userId]; null when their earlier one for this route still waits for an admin. */
+    public static function file(int $userId, int $routeId, array $data): ?self
+    {
+        if (self::where('user_id', $userId)->where('hiking_route_id', $routeId)->where('status', self::PENDING)->exists()) {
+            return null;
+        }
+
+        return self::create([
+            'user_id'         => $userId,
+            'hiking_route_id' => $routeId,
+            'hiked_on'        => $data['hiked_on'],
+            'state'           => $data['state'],
+            'water'           => $data['water'] ?? null,
+            'note'            => trim(preg_replace('/\s+/u', ' ', $data['note'])),
+        ]);
+    }
+
     public function stateLabel(): string
     {
         return match ($this->state) {

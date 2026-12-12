@@ -49,6 +49,7 @@ tests in `tests/Feature/MobileApiTest.php`.
 |---|---|---|
 | GET | `/routes/{id}/reviews` | `average_rating`, `review_count`, `my_rating` (with a token), latest 30 `reviews` (`name`, `rating`, `comment`, `created_at`). |
 | GET | `/routes/{id}/conditions` | Same payload as the website's `/routes/{id}/conditions`: points, location, weather, safety, sources. External calls are cached server side. 30/min. |
+| GET | `/routes/{id}/trail-reports` | Hiker condition reports an admin approved, hikes of the last `fresh_days` (60), newest hike first, at most 5: `data` (`id`, `name`, `hiked_on` Y-m-d, `state` open, caution or closed, `state_label`, `water` available, dry or null, `water_label`, `note`), `my_pending` (with a token: the viewer's own report still waits for review). |
 | GET | `/routes/{id}/versions` | GPX file history: `version`, `active`, `status`, `status_label`, `hash`, `change_log`, `uploader`, `created_at`, `download_url`. |
 
 The route detail also carries `uploader`, `average_rating`, `review_count`, `gpx_status`
@@ -70,6 +71,7 @@ chat and the assistant run through the website's own controllers and limits.
 | DELETE | `/community/messages/{id}` | Own message (admins: any). |
 | POST | `/community/messages/{id}/report` | Flag someone else's message for the admins. |
 | POST | `/routes/{id}/reviews` | `{rating: 1-5, comment?: max 1000}`. One rating per user (updated on repeat), a comment adds a review. Returns the reviews payload. 10/min. |
+| POST | `/routes/{id}/trail-reports` | `{hiked_on: Y-m-d within the last 60 days, state: open|caution|closed, water?: available|dry, note: 20-600 characters}`. Waits for an admin. 201 with the trail-reports payload; 422 with `message` while an earlier report for this route is still pending. 5/min. |
 | GET | `/me` | `user`, dashboard `stats` (favorites, searches, comments, ratings) and `recent_searches`. |
 | GET | `/me/history?page=` | Search history, 20 per page. |
 | GET | `/me/submissions?page=` | Uploads and recordings sent from this account: `id`, `name`, `distance_km`, `elevation_gain_m`, `source`, `status` (`pending`, `published`, `rejected`), `note` (admin's reason when rejected), `reviewed_at`, `created_at`. 20 per page. |
@@ -128,6 +130,7 @@ with 401, 403, 404, 422 or 429.
 | POST | `/comments/{id}/report` | Addition for the website's comment menu: same rules for a comment. |
 | GET | `/users/search?q=` | Name contains `q` (2 to 100 characters), 20 results: `{id, name, bio, is_following}`. 30/min. |
 | GET | `/users/{id}` | `{id, name, bio, followers_count, following_count, posts_count, is_following, follows_me, is_me}`. |
+| GET | `/users/{id}/badges` | Worked out from issued certificates and approved trail reports (`BadgeService`): `stats` (`certificates`, `mountains`, `highest_m`, `climb_m`, `reports`), `title` (`level`, `of`, `name`, `next: {name, how}`), `mountains` (`name`, `count`, `slug`), `badges` (`key`, `icon`, `name`, `how`, `earned`, `progress`). |
 | GET | `/users/{id}/posts?cursor=` | That user's posts, active stories included, expired ones left out. |
 | GET | `/users/{id}/followers?cursor=`, `/users/{id}/following?cursor=` | `{id, name, bio, is_following}`, newest follow first. |
 | POST / DELETE | `/users/{id}/follow` | `{"following": bool, "followers_count": n}`. Following yourself is 422. 30/min. |

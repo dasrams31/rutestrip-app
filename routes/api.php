@@ -28,6 +28,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
         Route::get('/likes', [RouteApiController::class, 'likes'])->name('likes');
         Route::get('/routes/{route}/reviews', [RouteExtrasApiController::class, 'reviews'])->name('routes.reviews');
         Route::get('/routes/{route}/versions', [RouteExtrasApiController::class, 'versions'])->name('routes.versions');
+        Route::get('/routes/{route}/trail-reports', [RouteExtrasApiController::class, 'trailReports'])->name('routes.trail-reports');
     });
     // Live conditions call Open-Meteo and Nominatim (cached): same limit as the website endpoint.
     Route::get('/routes/{route}/conditions', [RouteExtrasApiController::class, 'conditions'])
@@ -61,6 +62,8 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
 
         Route::post('/routes/{route}/reviews', [RouteExtrasApiController::class, 'storeReview'])
             ->middleware('throttle:10,1,api-v1-review')->name('routes.reviews.store');
+        Route::post('/routes/{route}/trail-reports', [RouteExtrasApiController::class, 'storeTrailReport'])
+            ->middleware('throttle:5,1,api-v1-trail-report')->name('routes.trail-reports.store');
 
         // Linimasa (social timeline), docs/API.md. Behind SsoBearer the throttles count per account.
         Route::controller(SocialApiController::class)->group(function () {
@@ -70,6 +73,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
                 Route::get('/posts/{id}', 'show')->whereNumber('id')->name('posts.show');
                 Route::get('/posts/{id}/comments', 'comments')->whereNumber('id')->name('posts.comments');
                 Route::get('/users/{id}', 'user')->whereNumber('id')->name('users.show');
+                Route::get('/users/{id}/badges', 'badges')->whereNumber('id')->name('users.badges');
                 Route::get('/users/{id}/posts', 'userPosts')->whereNumber('id')->name('users.posts');
                 Route::get('/users/{id}/followers', 'people')->whereNumber('id')->name('users.followers');
                 Route::get('/users/{id}/following', 'people')->whereNumber('id')->name('users.following');
