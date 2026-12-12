@@ -47,9 +47,39 @@ class CertificateTest extends TestCase
     {
         $route = $this->route();
 
-        $this->get('/sertifikat')->assertOk()->assertSee(route('login'))->assertDontSee('name="photo"', false);
-        $this->post('/sertifikat', $this->form($route))->assertRedirect(route('login'));
+        $this->get('/sertifikat/ajukan')->assertOk()->assertSee(route('login'))->assertDontSee('name="photo"', false);
+        $this->post('/sertifikat/ajukan', $this->form($route))->assertRedirect(route('login'));
         $this->assertSame(0, Certificate::count());
+    }
+
+    public function test_the_landing_page_explains_and_checks_a_code(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->get('/sertifikat')->assertOk()->assertSee(route('certificates.create'))->assertSee('name="kode"', false)->assertDontSee('name="photo"', false);
+        $this->get('/')->assertOk()->assertSee(route('certificates.create'));
+
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route));
+        $certificate = Certificate::sole();
+        auth()->logout();
+
+        // Waiting certificates are not found; issued ones open from the code, lower case or a pasted link.
+        $this->get('/sertifikat/cek?kode=' . $certificate->code)->assertRedirect(route('certificates.index') . '#cek')->assertSessionHasErrors('kode');
+        $this->get('/sertifikat/cek?kode=')->assertSessionHasErrors('kode');
+        $certificate->update(['status' => Certificate::APPROVED, 'reviewed_at' => now()]);
+        $this->get('/sertifikat/cek?kode=' . strtolower(substr($certificate->code, 3)))->assertRedirect('/sertifikat/c/' . $certificate->code);
+        $this->get('/sertifikat/cek?kode=' . urlencode('https://contoh.test/c/' . $certificate->code))->assertRedirect('/sertifikat/c/' . $certificate->code);
+    }
+
+    public function test_the_certificate_host_sends_other_pages_to_the_main_site(): void
+    {
+        config(['services.certificate.host' => 'certificate.test', 'app.url' => 'https://utama.test']);
+
+        $this->get('http://certificate.test/search?q=merbabu')->assertRedirect('https://utama.test/search?q=merbabu');
+        $this->get('http://certificate.test/sertifikat')->assertOk();
+        $this->get('http://certificate.test/login')->assertOk();
+        $this->get('http://localhost/search')->assertOk();
     }
 
     public function test_a_request_needs_the_photo_and_the_statement(): void
@@ -57,11 +87,11 @@ class CertificateTest extends TestCase
         $route = $this->route();
         $user = User::factory()->create(['role' => 'user']);
 
-        $this->actingAs($user)->get('/sertifikat')->assertOk()->assertSee('name="photo"', false)->assertSee($route->name);
-        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo' => null]))->assertSessionHasErrors('photo');
-        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['statement' => null]))->assertSessionHasErrors('statement');
-        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo' => UploadedFile::fake()->create('catatan.pdf', 20, 'application/pdf')]))->assertSessionHasErrors('photo');
-        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['hiked_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('hiked_on');
+        $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('name="photo"', false)->assertSee($route->name);
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['photo' => null]))->assertSessionHasErrors('photo');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['statement' => null]))->assertSessionHasErrors('statement');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['photo' => UploadedFile::fake()->create('catatan.pdf', 20, 'application/pdf')]))->assertSessionHasErrors('photo');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['hiked_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('hiked_on');
 
         $this->assertSame(0, Certificate::count());
     }
@@ -72,7 +102,7 @@ class CertificateTest extends TestCase
         $user = User::factory()->create(['role' => 'user']);
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($user)->post('/sertifikat', $this->form($route))->assertRedirect('/sertifikat');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route))->assertRedirect('/sertifikat/ajukan');
 
         $certificate = Certificate::sole();
         $this->assertSame(Certificate::PENDING, $certificate->status);
@@ -108,7 +138,7 @@ class CertificateTest extends TestCase
         $route = $this->route();
         $user = User::factory()->create(['role' => 'user']);
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo_public' => null]));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['photo_public' => null]));
         $certificate = Certificate::sole();
         $this->assertFalse($certificate->photo_public);
 
@@ -122,20 +152,20 @@ class CertificateTest extends TestCase
 
         auth()->logout();
         $this->get('/sertifikat/c/' . $certificate->code)->assertNotFound();
-        $this->actingAs($user)->get('/sertifikat')->assertOk()->assertSee('Wajah tidak terlihat');
+        $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('Wajah tidak terlihat');
     }
 
     public function test_only_the_owner_deletes_a_certificate_and_its_photo(): void
     {
         $route = $this->route();
         $user = User::factory()->create(['role' => 'user']);
-        $this->actingAs($user)->post('/sertifikat', $this->form($route));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route));
         $certificate = Certificate::sole();
 
         $this->actingAs(User::factory()->create(['role' => 'user']))->delete('/sertifikat/c/' . $certificate->code)->assertNotFound();
         $this->assertSame(1, Certificate::count());
 
-        $this->actingAs($user)->delete('/sertifikat/c/' . $certificate->code)->assertRedirect('/sertifikat');
+        $this->actingAs($user)->delete('/sertifikat/c/' . $certificate->code)->assertRedirect('/sertifikat/ajukan');
         $this->assertSame(0, Certificate::count());
         Storage::disk('public')->assertMissing($certificate->photo_path);
     }
@@ -145,7 +175,7 @@ class CertificateTest extends TestCase
         Http::fake();
         $route = $this->route();
         $user = User::factory()->create(['role' => 'user', 'password' => 'rahasia-pendaki']);
-        $this->actingAs($user)->post('/sertifikat', $this->form($route));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route));
         $certificate = Certificate::sole();
 
         $this->actingAs($user)->delete('/hapus-akun', ['current_password' => 'rahasia-pendaki', 'confirm' => '1'])->assertRedirect('/hapus-akun');

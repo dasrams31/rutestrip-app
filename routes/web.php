@@ -23,14 +23,17 @@ $certificateHost = config('services.certificate.host');
     ->controller(\App\Http\Controllers\CertificateController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/ajukan', 'create')->name('create');
+        Route::get('/cek', 'check')->middleware('throttle:30,1,certificate-check')->name('check');
         Route::get('/c/{certificate}', 'show')->name('show');
         Route::middleware('auth')->group(function () {
-            Route::post('/', 'store')->middleware('throttle:5,1,certificate')->name('store');
+            Route::post('/ajukan', 'store')->middleware('throttle:5,1,certificate')->name('store');
             Route::delete('/c/{certificate}', 'destroy')->name('destroy');
         });
     });
 if ($certificateHost) {
     Route::redirect('/sertifikat', 'https://' . $certificateHost . '/');
+    Route::redirect('/sertifikat/ajukan', 'https://' . $certificateHost . '/ajukan');
     Route::get('/sertifikat/c/{code}', fn (string $code) => redirect('https://' . $certificateHost . '/c/' . rawurlencode($code)));
 }
 

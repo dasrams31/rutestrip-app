@@ -11,20 +11,29 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Hike certificates for hikers: the page that explains them and takes a request
- * (signed-in, with a photo), the hiker's own list, and the public certificate
- * page that anyone can use to check a code. Review: Admin\AdminCertificateController.
+ * Hike certificates for hikers: the landing page that explains them, the request
+ * page (signed-in, with a photo) with the hiker's own list, the code check, and the
+ * public certificate page. Review: Admin\AdminCertificateController.
  */
 class CertificateController extends Controller
 {
-    public function index(Request $request)
+    public function index()
+    {
+        $user = Auth::user();
+
+        return view('certificates.landing', [
+            'mineCount' => $user ? Certificate::where('user_id', $user->id)->count() : 0,
+        ]);
+    }
+
+    public function create(Request $request)
     {
         $user = Auth::user();
         if (! $user) {
-            $request->session()->put('url.intended', route('certificates.index'));
+            $request->session()->put('url.intended', route('certificates.create'));
         }
 
-        return view('certificates.index', [
+        return view('certificates.create', [
             'user'   => $user,
             'routes' => $user ? HikingRoute::orderBy('name')->get(['id', 'name']) : collect(),
             'mine'   => $user ? Certificate::where('user_id', $user->id)->latest('id')->get() : collect(),
@@ -65,7 +74,32 @@ class CertificateController extends Controller
             'photo_public' => $request->boolean('photo_public'),
         ], $request->file('photo'));
 
-        return redirect()->route('certificates.index')->with('success', __('Pengajuan terkirim. Sertifikat terbit setelah admin meninjau fotomu.'));
+        return redirect()->route('certificates.create')->with('success', __('Pengajuan terkirim. Sertifikat terbit setelah admin meninjau fotomu.'));
+    }
+
+    /** Code check from the landing page: a code or a pasted certificate link. Only issued certificates are found. */
+    public function check(Request $request): RedirectResponse
+    {
+        $code = strtoupper(preg_replace('/\s+/u', '', (string) $request->query('kode')));
+        if (str_contains($code, '/')) {
+            $code = basename(rtrim($code, '/'));
+        }
+        if ($code !== '' && ! str_starts_with($code, 'RS-')) {
+            $code = 'RS-' . $code;
+        }
+
+        $certificate = $code !== '' && strlen($code) <= 20
+            ? Certificate::where('code', $code)->where('status', Certificate::APPROVED)->first()
+            : null;
+        if ($certificate) {
+            return redirect()->route('certificates.show', $certificate);
+        }
+
+        return redirect()->to(route('certificates.index') . '#cek')->withInput()->withErrors([
+            'kode' => $code === ''
+                ? __('Isi kode sertifikatnya.')
+                : __('Kode itu tidak ada di daftar sertifikat yang diterbitkan RuteStrip. Periksa lagi penulisannya.'),
+        ]);
     }
 
     /** Approved: public. Waiting or rejected: only the owner and admins. */
@@ -87,6 +121,6 @@ class CertificateController extends Controller
         abort_unless($request->user()->id === $certificate->user_id, 404);
         $certificates->delete($certificate);
 
-        return redirect()->route('certificates.index')->with('success', __('Sertifikat dihapus.'));
+        return redirect()->route('certificates.create')->with('success', __('Sertifikat dihapus.'));
     }
 }

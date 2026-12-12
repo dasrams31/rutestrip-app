@@ -602,6 +602,35 @@
         </div>
     </section>
 
+    {{-- ================= HIKE CERTIFICATE (certificates.index is its own landing page) ================= --}}
+    <section id="sertifikat" class="rs-on-dark bg-rs-z9 text-white scroll-mt-20" aria-labelledby="cert-title">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 grid lg:grid-cols-12 gap-x-14 gap-y-10 items-center">
+            <div class="lg:col-span-5 min-w-0 max-w-md lg:max-w-none">
+                @include('certificates._sample', ['tilt' => 'lg:-rotate-1', 'captionClass' => 'text-[#d1fae5]'])
+            </div>
+            <div class="lg:col-span-7 min-w-0">
+                <p class="text-sm sm:text-base font-semibold text-[#a7f3d0]">{{ __('Sertifikat pendakian') }}</p>
+                <h2 id="cert-title" class="rs-display mt-2 uppercase text-[clamp(2.25rem,8vw,4rem)] leading-[0.95] [text-wrap:balance]">{{ __('Sudah turun gunung? Ambil sertifikatnya.') }}</h2>
+                <p class="mt-4 max-w-xl text-lg text-[#d1fae5] leading-relaxed">{{ __('Kirim satu foto dirimu di gunung itu. Admin meninjaunya, lalu sertifikat terbit dengan kode yang bisa dicek siapa pun.') }}</p>
+                <dl class="mt-6 grid sm:grid-cols-2 gap-x-8 gap-y-4 max-w-xl">
+                    @foreach([
+                        [__('Foto sebagai bukti'), __('Foto harus memperlihatkan dirimu di gunung itu. Foto pemandangan saja tidak cukup.')],
+                        [__('Bisa dicetak'), __('Sertifikat yang sudah terbit bisa dicetak atau disimpan sebagai PDF ukuran A4.')],
+                    ] as [$term, $desc])
+                    <div class="border-t border-white/20 pt-3">
+                        <dt class="font-semibold">{{ $term }}</dt>
+                        <dd class="mt-1 text-sm text-[#d1fae5] leading-relaxed">{{ $desc }}</dd>
+                    </div>
+                    @endforeach
+                </dl>
+                <div class="mt-7 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-2">
+                    <a href="{{ route('certificates.create') }}" class="rs-sign inline-flex items-center justify-center min-h-[52px] rounded-lg px-6 text-base font-bold transition-colors">{{ __('Ajukan sertifikat') }}</a>
+                    <a href="{{ route('certificates.index') }}" class="self-center sm:self-auto inline-flex items-center min-h-[44px] px-1 font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">{{ __('Cara kerja dan cek kode') }}</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
     {{-- ================= UPLOAD GPX ================= --}}
     <section class="relative overflow-hidden" aria-labelledby="upload-title">
         <svg class="absolute inset-0 w-full h-full pointer-events-none text-rs-z7" viewBox="0 0 1440 700" preserveAspectRatio="xMaxYMid slice" data-reveal="view" aria-hidden="true" focusable="false">

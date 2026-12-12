@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('Sertifikat pendakian'))
+@section('title', __('Ajukan sertifikat pendakian'))
 @section('meta_description', __('Sertifikat pendakian RuteStrip: kirim foto dirimu di gunung, admin meninjau, lalu sertifikat terbit dengan kode yang bisa dicek siapa pun.'))
 
 @php
@@ -16,7 +16,7 @@
 <div class="rs-app">
     @include('partials.rs-head', [
         'eyebrow' => __('RuteStrip'),
-        'title' => __('Sertifikat pendakian'),
+        'title' => __('Ajukan sertifikat'),
         'lead' => __('Kenang-kenangan untuk pendakian yang sudah kamu selesaikan. Terbit setelah admin meninjau fotomu di gunung itu.'),
         'seed' => 67,
         'width' => 'max-w-4xl',
@@ -140,7 +140,7 @@
         </section>
         @endguest
 
-        <p class="text-sm text-rs-muted"><a href="{{ route('privacy.policy') }}" class="font-semibold text-rs-z7 underline underline-offset-4">{{ __('Kebijakan privasi') }}</a></p>
+        <p class="text-sm text-rs-muted flex flex-wrap gap-x-6 gap-y-2"><a href="{{ route('certificates.index') }}" class="font-semibold text-rs-z7 underline underline-offset-4">{{ __('Tentang sertifikat pendakian') }}</a><a href="{{ route('privacy.policy') }}" class="font-semibold text-rs-z7 underline underline-offset-4">{{ __('Kebijakan privasi') }}</a></p>
     </div>
 </div>
 @endsection

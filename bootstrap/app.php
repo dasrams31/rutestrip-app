@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\SsoBridge::class]);
         // Must run before route "auth"/"guest" checks, which the priority list would otherwise hoist above it.
         $middleware->prependToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\SsoBridge::class);
+        // On the certificate host everything but the certificate pages and sign-in goes back to the main site.
+        $middleware->web(append: [\App\Http\Middleware\KeepCertificateHost::class]);
         // Site language (?lang= > rs_lang > users.locale > id), after SsoBridge so the SSO user counts.
         $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
         // Page views for /admin/pengunjung, last so the SSO user and admins are known.
