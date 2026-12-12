@@ -45,7 +45,8 @@
             __('Cookie hanya yang dibutuhkan situs. Rinciannya ada di Kebijakan Cookie.'),
         ]],
         ['id' => 'pihak-lain', 'title' => __('Layanan luar yang dihubungi'), 'lead' => __('RuteStrip tidak menjual data, tidak memasang iklan, dan tidak memakai alat analitik atau pelacak dari perusahaan lain. Layanan luar yang ikut menerima data hanya ini:'), 'items' => [
-            __('OpenStreetMap dan OpenTopoMap, untuk potongan peta. Mereka menerima alamat IP-mu dan bagian peta yang kamu buka, seperti permintaan web biasa.'),
+            __('OpenStreetMap, OpenTopoMap, CyclOSM, dan Esri (peta satelit), untuk potongan peta sesuai jenis peta yang kamu pilih. Mereka menerima alamat IP-mu dan bagian peta yang kamu buka, seperti permintaan web biasa.'),
+            __('Google, hanya kalau kamu memilih masuk dengan akun Google. RuteStrip menerima nama, alamat email, dan nomor pengenal akun Google-mu. Kata sandi Google-mu tidak pernah sampai ke RuteStrip.'),
             __('Google Gemini, untuk menjawab pertanyaan di Asisten dan AI Chat. Yang dikirim adalah teks pertanyaanmu.'),
         ]],
         ['id' => 'lama', 'title' => __('Berapa lama disimpan'), 'items' => [

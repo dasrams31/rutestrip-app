@@ -119,7 +119,7 @@
 
         <section aria-labelledby="third-title">
             <h2 id="third-title" class="rs-display uppercase text-3xl text-rs-z9 leading-none">{{ __('Layanan luar') }}</h2>
-            <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Huruf, tampilan, dan skrip situs ini disimpan di server RuteStrip sendiri. Satu-satunya layanan luar yang dihubungi browsermu adalah OpenStreetMap, untuk potongan peta. Server OpenStreetMap menerima alamat IP-mu seperti permintaan web biasa. RuteStrip tidak memasang cookie atau pelacak untuk mereka.') }}</p>
+            <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Huruf, tampilan, dan skrip situs ini disimpan di server RuteStrip sendiri. Layanan luar yang dihubungi browsermu hanya penyedia potongan peta: OpenStreetMap, dan OpenTopoMap, CyclOSM, atau Esri kalau kamu memilih jenis peta itu. Server mereka menerima alamat IP-mu seperti permintaan web biasa. RuteStrip tidak memasang cookie atau pelacak untuk mereka.') }}</p>
         </section>
 
         <section aria-labelledby="control-title">

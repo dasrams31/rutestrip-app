@@ -71,6 +71,7 @@
             <x-icon name="user-add" class="w-5 h-5" /> {{ __('account.register.submit') }}
         </button>
     </form>
+    @include('auth.partials.google', ['label' => __('Daftar dengan Google')])
 </div>
 
 <p class="mt-6 flex flex-wrap items-center gap-x-2 min-h-[44px] text-[0.9375rem]">

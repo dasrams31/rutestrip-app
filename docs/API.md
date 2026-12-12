@@ -128,7 +128,13 @@ with 401, 403, 404, 422 or 429.
 | DELETE | `/comments/{id}` | The comment's author or the post owner. |
 | POST | `/posts/{id}/report` | `{reason?}`. One report per user and post (repeats are ignored); not your own post (422). The post goes to /admin/moderasi. 20/min. |
 | POST | `/comments/{id}/report` | Addition for the website's comment menu: same rules for a comment. |
-| GET | `/users/search?q=` | Name contains `q` (2 to 100 characters), 20 results: `{id, name, bio, is_following}`. 30/min. |
+| GET | `/users/search?q=` | Name contains `q` (2 to 100 characters), 20 results: `{id, name, bio, avatar_url, is_following}`. 30/min. |
+| GET | `/users/suggestions` | Up to 10 hikers the caller does not follow yet, most followers first; accounts with no follower and no post are left out. Same shape as the search. |
+| GET | `/me/notifications` | Likes and comments on the caller's posts and new followers, newest first (40): `{type: like\|comment\|follow, actor, post_id, text, created_at, unread}`. Reading the list marks it read. `?peek=1` answers only `{unread}` and marks nothing. 60/min. |
+| POST | `/me/avatar` | Multipart `avatar` (JPG, PNG or WebP, same limits as a post photo). Cropped to a 400 px square. Answers `{avatar_url}`. 10/min. |
+| DELETE | `/me/avatar` | Removes the profile photo: `{avatar_url: null}`. |
+
+Authors, comment authors, people and profiles carry `avatar_url` (null: draw the initial).
 | GET | `/users/{id}` | `{id, name, bio, followers_count, following_count, posts_count, is_following, follows_me, is_me}`. |
 | GET | `/users/{id}/badges` | Worked out from issued certificates and approved trail reports (`BadgeService`): `stats` (`certificates`, `mountains`, `highest_m`, `climb_m`, `reports`), `title` (`level`, `of`, `name`, `next: {name, how}`), `mountains` (`name`, `count`, `slug`), `badges` (`key`, `icon`, `name`, `how`, `earned`, `progress`). |
 | GET | `/users/{id}/posts?cursor=` | That user's posts, active stories included, expired ones left out. |

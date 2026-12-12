@@ -89,6 +89,23 @@ class LiveShareController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * GET /lacak: where family pastes the link (or just its code) they got from the hiker.
+     * A readable code goes straight to the map; anything else comes back with a message.
+     */
+    public function enter(Request $request)
+    {
+        $input = trim((string) $request->query('kode'));
+        if ($input !== '' && preg_match('/(?:^|\/)([A-Za-z0-9]{40})(?:[\/?#]|$)/', $input, $m)) {
+            return redirect()->route('live.show', $m[1]);
+        }
+
+        return response()
+            ->view('live.enter', ['input' => mb_substr($input, 0, 200), 'invalid' => $input !== ''])
+            ->header('Cache-Control', 'no-store')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
     /** Public page: a map with the latest position. Not indexed, not cached. */
     public function show(string $token): Response
     {

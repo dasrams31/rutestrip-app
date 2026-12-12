@@ -78,7 +78,7 @@
                 @foreach($comments as $c)
                 <li id="komentar-{{ $c['id'] }}" class="py-4 first:pt-0 scroll-mt-24 flex gap-3">
                     <a href="{{ route('profiles.show', $c['author']['id']) }}" tabindex="-1" aria-hidden="true" class="shrink-0 rounded-lg">
-                        @include('linimasa.partials.avatar', ['name' => $c['author']['name'], 'size' => 'sm'])
+                        @include('linimasa.partials.avatar', ['name' => $c['author']['name'], 'photo' => $c['author']['avatar_url'] ?? null, 'size' => 'sm'])
                     </a>
                     <div class="min-w-0 flex-1">
                         <p class="text-sm">

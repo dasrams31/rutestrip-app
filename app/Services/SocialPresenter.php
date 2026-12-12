@@ -68,6 +68,7 @@ class SocialPresenter
             'id'   => (int) ($user?->id ?? 0),
             'name' => $user?->name ?? __('Pendaki'),
             'bio'  => $user?->bio,
+            'avatar_url' => $user?->avatarUrl(),
         ];
     }
 
@@ -76,7 +77,7 @@ class SocialPresenter
         return [
             'id'         => (int) $c->id,
             'body'       => $c->body,
-            'author'     => ['id' => (int) ($c->user?->id ?? 0), 'name' => $c->user?->name ?? __('Pendaki')],
+            'author'     => ['id' => (int) ($c->user?->id ?? 0), 'name' => $c->user?->name ?? __('Pendaki'), 'avatar_url' => $c->user?->avatarUrl()],
             'created_at' => $c->created_at?->toIso8601String(),
             'is_mine'    => $viewer !== null && (int) $c->user_id === (int) $viewer->id,
         ];
@@ -92,6 +93,7 @@ class SocialPresenter
             'id'           => (int) $u->id,
             'name'         => $u->name,
             'bio'          => $u->bio,
+            'avatar_url'   => $u->avatarUrl(),
             'is_following' => in_array((int) $u->id, $following, true),
         ])->values()->all();
     }
@@ -105,6 +107,7 @@ class SocialPresenter
             'id'              => (int) $user->id,
             'name'            => $user->name,
             'bio'             => $user->bio,
+            'avatar_url'      => $user->avatarUrl(),
             'followers_count' => $this->social->followersCount($user),
             'following_count' => $this->social->followingCount($user),
             'posts_count'     => Post::visible()->where('user_id', $user->id)->count(),

@@ -80,6 +80,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
                 Route::get('/me/saved', 'saved')->name('me.saved');
             });
             Route::get('/users/search', 'searchUsers')->middleware('throttle:30,1,api-v1-user-search')->name('users.search');
+            Route::get('/users/suggestions', 'suggestions')->middleware('throttle:30,1,api-v1-user-search')->name('users.suggestions');
+            Route::get('/me/notifications', 'notifications')->middleware('throttle:60,1,api-v1-notifications')->name('me.notifications');
+            Route::match(['post', 'delete'], '/me/avatar', 'avatar')->middleware('throttle:10,1,api-v1-avatar')->name('me.avatar');
             Route::post('/posts', 'store')->middleware('throttle:10,1,api-v1-post')->name('posts.store');
             Route::delete('/posts/{id}', 'destroy')->whereNumber('id')->middleware('throttle:30,1,api-v1-post-delete')->name('posts.destroy');
             Route::match(['post', 'delete'], '/posts/{id}/like', 'like')->whereNumber('id')->middleware('throttle:60,1,api-v1-post-like')->name('posts.like');

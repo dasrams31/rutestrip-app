@@ -203,8 +203,30 @@
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rs-z9 ring-2 ring-white outline outline-1 outline-rs-z9"></span>{{ __('Titik awal') }}</span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 ring-2 ring-white outline outline-1 outline-amber-700"></span>{{ __('Titik akhir') }}</span>
                     </p>
+                    <div class="w-full sm:w-auto sm:ml-auto flex items-center gap-2">
+                        <label for="map-type" class="text-sm font-semibold text-rs-ink shrink-0">{{ __('Jenis peta') }}</label>
+                        <select id="map-type" data-map-type class="rs-input !py-2 !min-h-[44px] w-full sm:w-auto"></select>
+                    </div>
                 </div>
                 <div id="route-map" class="w-full h-[300px] sm:h-[420px] bg-rs-mist"></div>
+                {{-- Take the map along: the picture of this map type, or the track itself for a GPS app. --}}
+                <div class="px-4 sm:px-5 py-3 border-t border-rs-line" data-map-download data-name="{{ \Illuminate\Support\Str::slug($route->name) ?: 'jalur' }}" data-title="{{ $route->name }} | rutestrip.ai.id">
+                    <div class="flex flex-col min-[480px]:flex-row min-[480px]:flex-wrap gap-2">
+                        <button type="button" data-map-png class="rs-btn-ghost rs-btn-sm">
+                            <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh gambar peta (PNG)') }}</span>
+                        </button>
+                        @if($version)
+                        <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="rs-btn-ghost rs-btn-sm">
+                            <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh jalur (GPX)') }}</span>
+                        </a>
+                        @endif
+                        <button type="button" data-map-geojson class="rs-btn-ghost rs-btn-sm">
+                            <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh jalur (GeoJSON)') }}</span>
+                        </button>
+                    </div>
+                    <p class="mt-2 text-sm text-rs-muted">{{ __('Gambar peta memakai jenis peta yang sedang dipilih. File GPX dan GeoJSON bisa dibuka di aplikasi RuteStrip atau aplikasi GPS lain.') }}</p>
+                    <p data-map-download-status role="status" class="mt-1 text-sm font-semibold text-rs-z9" hidden></p>
+                </div>
                 @if(count($route->route_coordinates) > 1)
                 {{-- 3D terrain view: MapLibre (public/vendor/maplibre) is fetched only after this button is pressed. --}}
                 <div class="px-4 sm:px-5 py-3 border-t border-rs-line flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
@@ -234,6 +256,10 @@
                         <button type="button" data-terrain-play aria-pressed="false" disabled class="rs-btn rs-btn-sm shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
                             <span data-terrain-play-label>{{ __('Putar') }}</span>
                         </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label for="terrain-map-type" class="text-sm font-semibold text-rs-ink shrink-0">{{ __('Jenis peta') }}</label>
+                            <select id="terrain-map-type" data-map-type class="rs-input !py-2 !min-h-[44px] w-full sm:w-auto"></select>
+                        </div>
                         <div class="min-w-0 text-sm text-rs-muted">
                             <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
                                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rs-z9 ring-2 ring-white outline outline-1 outline-rs-z9"></span>{{ __('Basecamp') }}</span>
@@ -784,6 +810,7 @@ window.routeConditions = function (url, points) {
 @endif
 
 @if($route->route_coordinates && count($route->route_coordinates) > 0)
+@include('partials.map-layers')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var coords = @json($route->route_coordinates);
@@ -791,11 +818,35 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!coords || coords.length < 1 || !el || typeof L === 'undefined') return;
 
     // The mouse wheel scrolls the page until the map is clicked or focused, so the map never traps scrolling.
-    var map = L.map(el, { zoomControl: true, scrollWheelZoom: false });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
+    var map = L.map(el, { zoomControl: true, scrollWheelZoom: false, maxZoom: 18 });
+    window.rsMaps.attach(map, 18);
+
+    var box = document.querySelector('[data-map-download]');
+    if (box) {
+        var status = box.querySelector('[data-map-download-status]');
+        var say = function (message) { status.textContent = message; status.hidden = !message; };
+        var save = function (blob, file) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = file;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        };
+        var png = box.querySelector('[data-map-png]');
+        png.addEventListener('click', function () {
+            png.disabled = true;
+            say(@js(__('Menyiapkan gambar peta...')));
+            window.rsMaps.exportPng({ coords: coords, name: box.dataset.name, title: box.dataset.title })
+                .then(function () { say(@js(__('Gambar peta diunduh.'))); })
+                .catch(function () { say(@js(__('Gambar peta gagal dibuat. Periksa koneksimu atau coba jenis peta lain.'))); })
+                .then(function () { png.disabled = false; });
+        });
+        box.querySelector('[data-map-geojson]').addEventListener('click', function () {
+            var line = coords.map(function (c) { return c.length > 2 && isFinite(c[2]) ? [Number(c[1]), Number(c[0]), Number(c[2])] : [Number(c[1]), Number(c[0])]; });
+            var doc = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: @js($route->name), source: @js(route('routes.show', $route)) }, geometry: { type: 'LineString', coordinates: line } }] };
+            save(new Blob([JSON.stringify(doc)], { type: 'application/geo+json' }), box.dataset.name + '.geojson');
+            say(@js(__('File GeoJSON diunduh.')));
+        });
+    }
     map.on('focus', function () { map.scrollWheelZoom.enable(); });
     map.on('blur', function () { map.scrollWheelZoom.disable(); });
     el.addEventListener('click', function () { map.scrollWheelZoom.enable(); });
@@ -832,7 +883,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 // 3D terrain view. Nothing here runs until "Lihat medan 3D" is pressed: then MapLibre GL JS
 // (public/vendor/maplibre, npm maplibre-gl) is loaded once and draws the GPX line over
-// Terrain Tiles (terrarium elevation, Mapzen/AWS) with OpenStreetMap tiles draped on top.
+// Terrain Tiles (terrarium elevation, Mapzen/AWS) with the chosen map type draped on top.
 (function () {
     var openBtn = document.querySelector('[data-terrain-open]');
     var dlg = document.getElementById('terrain-3d');
@@ -953,6 +1004,18 @@ document.addEventListener('DOMContentLoaded', function () {
         flying = requestAnimationFrame(frame);
     };
 
+    var baseSource = function (def) {
+        return { type: 'raster', tileSize: 256, maxzoom: def.native, tiles: window.rsMaps.tiles(def), attribution: def.attribution };
+    };
+    // Another map type chosen (here or on the flat map): swap the picture draped on the terrain.
+    document.addEventListener('rs:map-type', function (e) {
+        if (!map || !loaded) return;
+        map.removeLayer('base');
+        map.removeSource('base');
+        map.addSource('base', baseSource(e.detail));
+        map.addLayer({ id: 'base', type: 'raster', source: 'base' }, 'trail-casing');
+    });
+
     var build = function (maplibregl) {
         map = new maplibregl.Map({
             container: mapEl,
@@ -971,11 +1034,7 @@ document.addEventListener('DOMContentLoaded', function () {
             style: {
                 version: 8,
                 sources: {
-                    osm: {
-                        type: 'raster', tileSize: 256, maxzoom: 19,
-                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
-                    },
+                    base: baseSource(window.rsMaps.saved()),
                     dem: {
                         type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 15,
                         tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
@@ -989,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     cursor: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
                 },
                 layers: [
-                    { id: 'osm', type: 'raster', source: 'osm' },
+                    { id: 'base', type: 'raster', source: 'base' },
                     { id: 'trail-casing', type: 'line', source: 'trail', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 } },
                     { id: 'trail', type: 'line', source: 'trail', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#047857', 'line-width': 4.5 } },
                     { id: 'ends', type: 'circle', source: 'ends', paint: {

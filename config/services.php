@@ -77,6 +77,12 @@ return [
         'expires'    => (int) env('ALTCHA_EXPIRES', 600),
     ],
 
+    // "Masuk dengan Google" (GoogleAuthController, docs/GOOGLE-LOGIN.md). Both empty: off.
+    'google'   => [
+        'client_id'     => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     // Single sign-on with the web chat (docs/SSO.md).
     // Empty RUTESTRIP_SSO_SECRET falls back to a key derived from APP_KEY (dev/tests only:
     // the chat needs the same secret). Empty SSO_COOKIE_DOMAIN = host-only cookies.

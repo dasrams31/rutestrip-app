@@ -21,6 +21,9 @@
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {{-- Counts and the one action on this page (follow, or edit your own bio). --}}
         <section class="rs-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4" aria-label="{{ __('Ringkasan profil') }}">
+            <div class="self-center shrink-0">
+                @include('linimasa.partials.avatar', ['name' => $user->name, 'photo' => $profile['avatar_url'] ?? null, 'size' => 'xl'])
+            </div>
             <dl class="grid grid-cols-3 gap-2 text-center flex-1">
                 <div>
                     <dt class="text-sm rs-muted min-h-[44px] flex items-center justify-center">{{ __('account.linimasa.posts') }}</dt>
@@ -37,7 +40,7 @@
             </dl>
             <div class="flex flex-col items-stretch sm:items-end gap-2">
                 @if($profile['is_me'])
-                <a href="{{ route('settings') }}#profile" class="rs-btn-ghost rs-btn-sm">{{ filled($user->bio) ? __('Ubah bio') : __('Tulis bio') }}</a>
+                <a href="{{ route('settings') }}#profile" class="rs-btn-ghost rs-btn-sm">{{ __('Ubah profil dan foto') }}</a>
                 @elseif(auth()->check())
                 @include('linimasa.partials.follow-button', ['userId' => $user->id, 'following' => $profile['is_following'], 'main' => true, 'name' => $user->name])
                 @if($profile['follows_me'])

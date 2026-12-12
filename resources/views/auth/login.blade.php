@@ -42,6 +42,7 @@
             <x-icon name="login" class="w-5 h-5" /> {{ __('account.login.submit') }}
         </button>
     </form>
+    @include('auth.partials.google', ['label' => __('Masuk dengan Google')])
 </div>
 
 <div class="mt-6 space-y-1 text-[0.9375rem]">

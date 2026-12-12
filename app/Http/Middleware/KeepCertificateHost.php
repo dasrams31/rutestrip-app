@@ -14,8 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class KeepCertificateHost
 {
-    private const CERTIFICATE_STAY = ['certificates.*', 'login', 'register', 'lang.switch', 'robots', 'sitemap'];
-    private const HUB_STAY = ['hub', 'lang.switch', 'robots', 'sitemap'];
+    private const CERTIFICATE_STAY = ['certificates.*', 'login', 'register', 'altcha.challenge', 'auth.google', 'auth.google.callback', 'lang.switch', 'robots', 'sitemap'];
+    // The portal keeps its blog, and the sign-in pages: comments need an account, and a
+    // session cookie from the main site does not reach this domain.
+    private const HUB_STAY = ['hub', 'blog.*', 'login', 'register', 'altcha.challenge', 'auth.google', 'auth.google.callback', 'lang.switch', 'robots', 'sitemap'];
 
     public function handle(Request $request, Closure $next): Response
     {

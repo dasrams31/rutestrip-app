@@ -45,6 +45,36 @@
                 <h2 id="profile-heading" class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('account.settings.profile') }}</h2>
                 <p class="mt-2 rs-muted">{{ __('account.settings.profile_help') }}</p>
 
+                {{-- Profile photo: shown on Linimasa, comments and the profile page. --}}
+                <div class="mt-5 flex flex-wrap items-center gap-4 pb-5 border-b rs-rule">
+                    @include('linimasa.partials.avatar', ['name' => $user->name, 'photo' => $user->avatarUrl(), 'size' => 'xl'])
+                    <div class="min-w-0 grow">
+                        <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+                            @csrf
+                            <input type="hidden" name="section" value="avatar">
+                            <div class="min-w-0 grow">
+                                <label for="avatar" class="rs-label">{{ __('Foto profil') }}</label>
+                                <input type="file" name="avatar" id="avatar" accept="image/jpeg,image/png,image/webp" required
+                                       aria-describedby="avatar-hint @error('avatar') avatar-error @enderror"
+                                       class="block w-full text-sm file:mr-3 file:min-h-[44px] file:px-4 file:rounded-lg file:border-0 file:bg-[#e7efe9] file:font-semibold file:text-[#053b30]">
+                            </div>
+                            <button type="submit" class="rs-btn">{{ __('Simpan foto') }}</button>
+                        </form>
+                        <p id="avatar-hint" class="mt-2 text-sm rs-muted">{{ __('JPG, PNG, atau WebP, maks. :mb MB. Foto dipotong jadi persegi.', ['mb' => \App\Services\SocialService::PHOTO_MAX_KB / 1024]) }}</p>
+                        @error('avatar')
+                            <p id="avatar-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                        @enderror
+                        @if($user->avatar_path)
+                        <form method="POST" action="{{ route('settings.update') }}" class="mt-1">
+                            @csrf
+                            <input type="hidden" name="section" value="avatar">
+                            <input type="hidden" name="remove" value="1">
+                            <button type="submit" class="inline-flex items-center min-h-[44px] font-semibold text-[#991b1b] underline underline-offset-4">{{ __('Hapus foto') }}</button>
+                        </form>
+                        @endif
+                    </div>
+                </div>
+
                 <form method="POST" action="{{ route('settings.update') }}" class="mt-5 space-y-5">
                     @csrf
                     <input type="hidden" name="section" value="profile">

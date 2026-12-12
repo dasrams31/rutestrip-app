@@ -27,11 +27,8 @@
         'lead' => __('Catatan, foto, dan rekaman pendakian dari kamu dan pendaki yang kamu ikuti.'),
         'width' => 'max-w-5xl',
         'seed' => 211,
-        'tabs' => [
-            ['href' => route('linimasa', ['tab' => 'mengikuti']), 'label' => __('Mengikuti'), 'active' => $tab === 'mengikuti'],
-            ['href' => route('linimasa', ['tab' => 'semua']), 'label' => __('Semua'), 'active' => $tab === 'semua'],
-        ],
-        'tabsLabel' => __('Pilih isi linimasa'),
+        'tabs' => $tabs,
+        'tabsLabel' => __('Bagian linimasa'),
     ])
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:grid lg:grid-cols-12 lg:gap-8">
@@ -54,7 +51,7 @@
                     @foreach($stories as $i => $group)
                     <li class="shrink-0">
                         <a href="{{ $group['items'][0]['share_url'] }}" data-story="{{ $i }}" class="w-[4.5rem] flex flex-col items-center gap-1.5 rounded-lg text-center">
-                            <span class="p-0.5">@include('linimasa.partials.avatar', ['name' => $group['author']['name'], 'size' => 'md', 'ring' => true])</span>
+                            <span class="p-0.5">@include('linimasa.partials.avatar', ['name' => $group['author']['name'], 'photo' => $group['author']['avatar_url'] ?? null, 'size' => 'md', 'ring' => true])</span>
                             <span class="text-xs font-semibold leading-tight max-w-full truncate">{{ (int) $group['author']['id'] === (int) $me->id ? __('Ceritamu') : \Illuminate\Support\Str::before(trim($group['author']['name']), ' ') }}</span>
                             <span class="sr-only">{{ __(':count cerita', ['count' => count($group['items'])]) }}</span>
                         </a>
@@ -142,7 +139,7 @@
         <aside class="hidden lg:block lg:col-span-4" aria-labelledby="me-title">
             <div class="rs-card p-5 lg:sticky lg:top-24">
                 <div class="flex items-center gap-3">
-                    @include('linimasa.partials.avatar', ['name' => $me->name, 'size' => 'lg'])
+                    @include('linimasa.partials.avatar', ['name' => $me->name, 'photo' => $me->avatarUrl(), 'size' => 'lg'])
                     <div class="min-w-0">
                         <h2 id="me-title" class="font-semibold text-lg leading-snug [overflow-wrap:anywhere]">{{ $me->name }}</h2>
                         <a href="{{ route('profiles.show', $me->id) }}" class="inline-flex items-center min-h-[44px] text-sm font-semibold text-[#047857] underline underline-offset-4 hover:text-[#053b30]">{{ __('Lihat profilmu') }}</a>
@@ -159,6 +156,28 @@
                     <div><dt class="text-xs rs-muted"><a href="{{ route('profiles.following', $me->id) }}" class="hover:underline">{{ __('Mengikuti') }}</a></dt><dd class="rs-display rs-num text-2xl text-[#053b30]">{{ $profile['following_count'] }}</dd></div>
                 </dl>
                 <a href="{{ route('account.saved') }}" class="rs-btn-ghost rs-btn-sm w-full mt-4"><x-icon name="bookmark" class="w-4 h-4 shrink-0" /><span>{{ __('Kiriman disimpan') }}</span></a>
+
+                {{-- Find a hiker by name, and a few hikers worth following. --}}
+                <form method="GET" action="{{ route('linimasa.search') }}" role="search" class="mt-5 pt-5 border-t border-[#ece9de]">
+                    <label for="side-user-q" class="rs-label">{{ __('Cari pendaki') }}</label>
+                    <div class="flex gap-2">
+                        <input type="search" name="q" id="side-user-q" minlength="2" maxlength="60" required placeholder="{{ __('Nama pendaki') }}" class="rs-input min-w-0">
+                        <button type="submit" class="rs-btn rs-btn-sm shrink-0" aria-label="{{ __('Cari') }}"><x-icon name="search" class="w-5 h-5" /></button>
+                    </div>
+                </form>
+                @if(!empty($suggestions))
+                <h3 class="mt-5 font-semibold">{{ __('Pendaki untuk diikuti') }}</h3>
+                <ul class="mt-2 divide-y divide-[#ece9de]">
+                    @foreach($suggestions as $person)
+                    <li class="flex items-center gap-3 py-2.5">
+                        <a href="{{ route('profiles.show', $person['id']) }}" tabindex="-1" aria-hidden="true" class="shrink-0 rounded-lg">@include('linimasa.partials.avatar', ['name' => $person['name'], 'photo' => $person['avatar_url'] ?? null, 'size' => 'sm'])</a>
+                        <a href="{{ route('profiles.show', $person['id']) }}" class="min-w-0 flex-1 font-semibold text-sm hover:underline underline-offset-2 [overflow-wrap:anywhere]">{{ $person['name'] }}</a>
+                        @include('linimasa.partials.follow-button', ['userId' => $person['id'], 'following' => $person['is_following'], 'main' => false, 'name' => $person['name']])
+                    </li>
+                    @endforeach
+                </ul>
+                <a href="{{ route('linimasa.search') }}" class="inline-flex items-center min-h-[44px] text-sm font-semibold text-[#047857] underline underline-offset-4">{{ __('Lihat lebih banyak') }}</a>
+                @endif
             </div>
         </aside>
     </div>

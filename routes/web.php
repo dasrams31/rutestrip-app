@@ -47,6 +47,26 @@ if ($hubHost = config('services.hub.host')) {
     Route::get('/layanan', [\App\Http\Controllers\HubController::class, 'show'])->name('hub');
 }
 
+// Blog of RuteStrip Portal (BlogController; written under /admin/blog). It lives with the
+// portal: on HUB_HOST when set, and /blog on the main site then redirects there.
+($hubHost ? Route::domain($hubHost) : Route::prefix(''))
+    ->name('blog.')
+    ->controller(\App\Http\Controllers\BlogController::class)
+    ->group(function () {
+        Route::get('/blog', 'index')->name('index');
+        Route::get('/blog/feed.xml', 'feed')->name('feed');
+        Route::get('/blog/{post:slug}', 'show')->name('show');
+        Route::post('/blog/{post:slug}/suka', 'like')->middleware('throttle:60,1,blog-like')->name('like');
+        Route::middleware('auth')->group(function () {
+            Route::post('/blog/{post:slug}/komentar', 'comment')->middleware('throttle:10,1,blog-comment')->name('comments.store');
+            Route::delete('/blog/{post:slug}/komentar/{comment}', 'destroyComment')->whereNumber('comment')->name('comments.destroy');
+        });
+    });
+if ($hubHost) {
+    Route::get('/blog/{path?}', fn (?string $path = null) => redirect('https://' . $hubHost . '/blog' . ($path ? '/' . $path : ''), 301))
+        ->where('path', '[A-Za-z0-9\-\.]+');
+}
+
 // Home - search page (served directly so the homepage itself is indexable)
 Route::get('/', [SearchController::class, 'index'])->name('home');
 
@@ -151,6 +171,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit')->middleware('throttle:5,1');
+    // "Masuk dengan Google": 404 until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
+    Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google');
+    Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
     Route::get('/admin/login', [AuthController::class, 'showAdminLoginForm'])->name('admin.login');
     Route::post('/admin/login', [AuthController::class, 'adminLogin'])->name('admin.login.submit');
 });
@@ -199,6 +222,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/laporan-jalur/{report}/tampilkan', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'approve'])->whereNumber('report')->name('trail-reports.approve');
     Route::post('/laporan-jalur/{report}/tolak', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'reject'])->whereNumber('report')->name('trail-reports.reject');
     Route::delete('/laporan-jalur/{report}', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'destroy'])->whereNumber('report')->name('trail-reports.destroy');
+    // Blog of RuteStrip Portal: write and publish articles, remove comments.
+    Route::controller(\App\Http\Controllers\Admin\AdminBlogController::class)->prefix('blog')->group(function () {
+        Route::get('/', 'index')->name('blog');
+        Route::get('/tulis', 'create')->name('blog.create');
+        Route::post('/', 'store')->name('blog.store');
+        Route::post('/gambar', 'image')->middleware('throttle:30,1,admin-blog-image')->name('blog.image');
+        Route::get('/{post}', 'edit')->whereNumber('post')->name('blog.edit');
+        Route::put('/{post}', 'update')->whereNumber('post')->name('blog.update');
+        Route::delete('/{post}', 'destroy')->whereNumber('post')->name('blog.destroy');
+        Route::delete('/komentar/{comment}', 'destroyComment')->whereNumber('comment')->name('blog.comments.destroy');
+    });
     Route::get('/log', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('logs');
     Route::get('/moderasi', [\App\Http\Controllers\Admin\AdminModerationController::class, 'index'])->name('moderation');
     Route::delete('/moderasi/{message}', [\App\Http\Controllers\Admin\AdminModerationController::class, 'destroy'])->whereNumber('message')->name('moderation.destroy');
@@ -261,6 +295,8 @@ Route::controller(\App\Http\Controllers\LinimasaController::class)->group(functi
     });
     Route::middleware('auth')->group(function () {
         Route::get('/linimasa', 'index')->name('linimasa');
+        Route::get('/linimasa/cari', 'search')->middleware('throttle:60,1,web-user-search')->name('linimasa.search');
+        Route::get('/linimasa/notifikasi', 'notifications')->name('linimasa.notifications');
         Route::get('/akun/disimpan', 'saved')->name('account.saved');
         Route::post('/linimasa', 'store')->middleware('throttle:10,1,web-post')->name('posts.store');
         Route::delete('/p/{post}', 'destroy')->whereNumber('post')->middleware('throttle:30,1,web-post-delete')->name('posts.destroy');
@@ -279,6 +315,7 @@ Route::controller(\App\Http\Controllers\LinimasaController::class)->group(functi
 // without login (guests are identified by the rs_vid visitor cookie).
 // ---------------------------------------------------------------------------
 // Live position link opened by family or the basecamp (no login, secret token, noindex).
+Route::get('/lacak', [\App\Http\Controllers\LiveShareController::class, 'enter'])->middleware('throttle:30,1')->name('live.enter');
 Route::get('/lacak/{token}', [\App\Http\Controllers\LiveShareController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:60,1')->name('live.show');
 Route::get('/lacak/{token}/data', [\App\Http\Controllers\LiveShareController::class, 'data'])

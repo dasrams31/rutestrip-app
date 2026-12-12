@@ -34,6 +34,7 @@ class AdminNav
                 'count_label' => __(':count pengajuan menunggu', ['count' => $certificates])],
             ['key' => 'trail-reports', 'href' => route('admin.trail-reports'), 'label' => __('Laporan jalur'), 'count' => $trailReports,
                 'count_label' => __(':count laporan menunggu', ['count' => $trailReports])],
+            ['key' => 'blog', 'href' => route('admin.blog'), 'label' => __('Blog')],
             ['key' => 'usability', 'href' => route('admin.usability'), 'label' => __('Uji kegunaan')],
         ];
 

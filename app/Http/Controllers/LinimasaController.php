@@ -53,6 +53,8 @@ class LinimasaController extends Controller
             'stories'   => $stories,
             'routes'    => HikingRoute::orderBy('name')->get(['id', 'name']),
             'profile'   => $this->present->profile($me, $me),
+            'tabs'      => $this->tabs($me, $tab),
+            'suggestions' => $this->present->people($this->social->suggestions($me, 4), $me),
         ]);
     }
 
@@ -74,7 +76,7 @@ class LinimasaController extends Controller
         }
 
         if ($request->expectsJson()) {
-            return response()->json($this->present->post($post->load(['user:id,name,bio', 'route:id,name']), $request->user()), 201);
+            return response()->json($this->present->post($post->load(['user:id,name,bio,avatar_path', 'route:id,name']), $request->user()), 201);
         }
 
         return redirect()->route('linimasa', $post->type === 'story' ? [] : ['tab' => 'mengikuti'])
@@ -232,6 +234,52 @@ class LinimasaController extends Controller
         $result = $this->social->setFollow($request->user(), $user, ! $request->isMethod('delete'));
 
         return $request->expectsJson() ? response()->json($result) : back();
+    }
+
+    /** GET /linimasa/cari?q= (auth): find hikers by name, and hikers worth following. */
+    public function search(Request $request)
+    {
+        $me = $request->user();
+        $q  = trim((string) $request->query('q'));
+        $found = mb_strlen($q) >= 2 ? $this->social->searchUsers($q)->reject(fn (User $u) => (int) $u->id === (int) $me->id) : collect();
+
+        return view('linimasa.search', [
+            'q'           => $q,
+            'people'      => $this->present->people($found, $me),
+            'suggestions' => $this->present->people($this->social->suggestions($me, 10), $me),
+            'tabs'        => $this->tabs($me, 'cari'),
+        ]);
+    }
+
+    /** GET /linimasa/notifikasi (auth): likes, comments and new followers. Opening it marks them read. */
+    public function notifications(Request $request)
+    {
+        $me    = $request->user();
+        $since = $me->notifications_read_at;
+        $items = $this->social->notifications($me);
+        $actors = User::whereIn('id', $items->pluck('actor_id')->unique())->get(['id', 'name', 'avatar_path'])->keyBy('id');
+
+        $me->forceFill(['notifications_read_at' => now()])->save();
+
+        return view('linimasa.notifications', [
+            'items' => $items->filter(fn ($n) => $actors->has($n['actor_id']))
+                ->map(fn ($n) => $n + ['actor' => $actors[$n['actor_id']], 'unread' => $since === null || $n['at']->gt($since)])->values(),
+            'tabs'  => $this->tabs($me, 'notifikasi', 0),
+        ]);
+    }
+
+    /** Tabs of the Linimasa pages: the two feeds, the hiker search and the notifications with their unread count. */
+    public function tabs(User $me, string $active, ?int $unread = null): array
+    {
+        $unread ??= $this->social->unreadNotifications($me);
+
+        return [
+            ['href' => route('linimasa', ['tab' => 'mengikuti']), 'label' => __('Mengikuti'), 'active' => $active === 'mengikuti'],
+            ['href' => route('linimasa', ['tab' => 'semua']), 'label' => __('Semua'), 'active' => $active === 'semua'],
+            ['href' => route('linimasa.search'), 'label' => __('Cari pendaki'), 'active' => $active === 'cari'],
+            ['href' => route('linimasa.notifications'), 'label' => __('Notifikasi'), 'active' => $active === 'notifikasi', 'count' => $unread,
+                'count_label' => __(':count notifikasi baru', ['count' => $unread])],
+        ];
     }
 
     /** GET /akun/disimpan (auth): saved posts, private to the saver. */

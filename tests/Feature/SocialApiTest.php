@@ -324,13 +324,13 @@ class SocialApiTest extends TestCase
         $this->postJson("/api/v1/users/{$me->id}/follow")->assertStatus(422)->assertJsonStructure(['error']);
 
         $this->getJson("/api/v1/users/{$other->id}")->assertOk()->assertExactJson([
-            'id' => $other->id, 'name' => 'Sari', 'bio' => 'Pendaki Lawu', 'followers_count' => 1, 'following_count' => 0,
+            'id' => $other->id, 'name' => 'Sari', 'bio' => 'Pendaki Lawu', 'avatar_url' => null, 'followers_count' => 1, 'following_count' => 0,
             'posts_count' => 0, 'is_following' => true, 'follows_me' => false, 'is_me' => false,
         ]);
         $this->getJson("/api/v1/users/{$me->id}")->assertJson(['is_me' => true, 'following_count' => 1]);
         $this->getJson("/api/v1/users/{$other->id}/followers")->assertOk()
             ->assertJsonPath('data.0.id', $me->id)->assertJsonPath('data.0.is_following', false)->assertJsonPath('next_cursor', null);
-        $this->getJson("/api/v1/users/{$me->id}/following")->assertJsonPath('data.0', ['id' => $other->id, 'name' => 'Sari', 'bio' => 'Pendaki Lawu', 'is_following' => true]);
+        $this->getJson("/api/v1/users/{$me->id}/following")->assertJsonPath('data.0', ['id' => $other->id, 'name' => 'Sari', 'bio' => 'Pendaki Lawu', 'avatar_url' => null, 'is_following' => true]);
 
         $this->deleteJson("/api/v1/users/{$other->id}/follow")->assertOk()->assertExactJson(['following' => false, 'followers_count' => 0]);
         $this->deleteJson("/api/v1/users/{$other->id}/follow")->assertOk()->assertExactJson(['following' => false, 'followers_count' => 0]);

@@ -37,7 +37,7 @@
             @foreach($people as $person)
             <li class="flex items-center gap-3 px-4 sm:px-5 py-3">
                 <a href="{{ route('profiles.show', $person['id']) }}" tabindex="-1" aria-hidden="true" class="shrink-0 rounded-lg">
-                    @include('linimasa.partials.avatar', ['name' => $person['name'], 'size' => 'md'])
+                    @include('linimasa.partials.avatar', ['name' => $person['name'], 'photo' => $person['avatar_url'] ?? null, 'size' => 'md'])
                 </a>
                 <div class="min-w-0 flex-1">
                     <a href="{{ route('profiles.show', $person['id']) }}" class="font-semibold hover:underline underline-offset-2 [overflow-wrap:anywhere]">{{ $person['name'] }}</a>

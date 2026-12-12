@@ -32,6 +32,7 @@ class SettingsController extends Controller
         return match ($request->input('section')) {
             'password' => $this->updatePassword($request),
             'locale'   => $this->updateLocale($request),
+            'avatar'   => $this->updateAvatar($request),
             default    => $this->updateProfile($request),
         };
     }
@@ -58,6 +59,25 @@ class SettingsController extends Controller
         $this->reissueCookie($user);
 
         return redirect()->route('settings')->with('success', __('account.settings.profile_saved'));
+    }
+
+    /** Profile photo: a new file replaces the old one; "remove" goes back to the initial. */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $social = app(SocialService::class);
+        $user = Auth::user();
+
+        if ($request->boolean('remove')) {
+            $social->removeAvatar($user);
+
+            return redirect()->to(route('settings') . '#profile')->with('success', __('Foto profil dihapus.'));
+        }
+        if (! $request->hasFile('avatar')) {
+            throw ValidationException::withMessages(['avatar' => __('Pilih foto dulu.')]);
+        }
+        $social->setAvatar($user, $request->file('avatar'));
+
+        return redirect()->to(route('settings') . '#profile')->with('success', __('Foto profil disimpan.'));
     }
 
     public function updatePassword(Request $request): RedirectResponse

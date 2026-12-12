@@ -10,6 +10,7 @@
         @if(! $share)
             <h1 class="rs-display uppercase text-4xl text-rs-z9 leading-none mt-1">{{ __('Tautan tidak ditemukan') }}</h1>
             <p class="mt-3 text-rs-ink">{{ __('Tautan lokasi ini tidak ada atau salah ketik. Minta tautan baru ke pendakinya.') }}</p>
+            <a href="{{ route('live.enter') }}" class="rs-btn mt-5">{{ __('Tempel tautan lain') }}</a>
         @else
             <div x-data="liveShare(@js($payload), @js(route('live.data', $share->token)))" x-init="init()">
                 <h1 class="rs-display uppercase text-4xl text-rs-z9 leading-none mt-1" x-text="data.name"></h1>
@@ -26,7 +27,11 @@
                         <span class="font-semibold text-red-800">{{ __('Berbagi lokasi sudah berakhir.') }}</span>
                     </template>
                 </p>
-                <div id="live-map" class="mt-4 w-full h-[60vh] min-h-[320px] rounded-xl border border-rs-line bg-rs-mist" role="img" :aria-label="@js(__('Peta lokasi')) + ' ' + data.name"></div>
+                <div class="mt-4 flex items-center gap-2">
+                    <label for="live-map-type" class="text-sm font-semibold text-rs-ink shrink-0">{{ __('Jenis peta') }}</label>
+                    <select id="live-map-type" data-map-type class="rs-input !py-2 !min-h-[44px] w-full sm:w-auto"></select>
+                </div>
+                <div id="live-map" class="mt-3 w-full h-[60vh] min-h-[320px] rounded-xl border border-rs-line bg-rs-mist" role="img" :aria-label="@js(__('Peta lokasi')) + ' ' + data.name"></div>
                 <p class="mt-3 text-sm text-rs-muted">
                     {{ __('Posisi diperbarui saat HP pendaki dapat sinyal, jadi bisa tertinggal beberapa menit atau jam di gunung. Halaman ini memuat ulang sendiri tiap 30 detik.') }}
                 </p>
@@ -39,15 +44,14 @@
     </div>
 </div>
 @if($share)
+@include('partials.map-layers')
 <script>
 function liveShare(initial, url) {
     return {
         data: initial, map: null, marker: null, ring: null,
         init() {
-            this.map = L.map('live-map', { zoomControl: true });
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            }).addTo(this.map);
+            this.map = L.map('live-map', { zoomControl: true, maxZoom: 18 });
+            window.rsMaps.attach(this.map, 18);
             this.draw(true);
             setInterval(() => this.refresh(), 30000);
         },

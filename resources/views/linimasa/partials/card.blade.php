@@ -22,7 +22,7 @@
 <article id="post-{{ $p['id'] }}" class="rs-card overflow-visible scroll-mt-24" data-post="{{ $p['id'] }}" aria-labelledby="post-{{ $p['id'] }}-by">
     <header class="flex items-start gap-3 px-4 sm:px-5 pt-4">
         <a href="{{ $profileUrl }}" class="shrink-0 rounded-lg" tabindex="-1" aria-hidden="true">
-            @include('linimasa.partials.avatar', ['name' => $p['author']['name'], 'size' => 'md'])
+            @include('linimasa.partials.avatar', ['name' => $p['author']['name'], 'photo' => $p['author']['avatar_url'] ?? null, 'size' => 'md'])
         </a>
         <div class="min-w-0 flex-1">
             <{{ $headingTag }} id="post-{{ $p['id'] }}-by" class="font-semibold leading-snug [overflow-wrap:anywhere]">

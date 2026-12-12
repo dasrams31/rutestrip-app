@@ -31,7 +31,14 @@ class User extends Authenticatable
             'sso_version'       => 'integer',
             'last_login_at'     => 'datetime',
             'login_count'       => 'integer',
+            'notifications_read_at' => 'datetime',
         ];
+    }
+
+    /** Public address of the profile photo (storage/app/public/avatars), or null: the initial is shown. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null;
     }
 
     // Check if user is admin

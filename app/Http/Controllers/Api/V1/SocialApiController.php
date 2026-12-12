@@ -250,6 +250,62 @@ class SocialApiController extends Controller
         return $this->list($this->present->posts($posts, $request->user()), $next);
     }
 
+    /** GET /users/suggestions: hikers the caller does not follow yet. */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        return response()->json(['data' => $this->present->people($this->social->suggestions($me, 10), $me)]);
+    }
+
+    /** GET /me/notifications?peek=1: likes, comments and new followers. Without peek they are marked read. */
+    public function notifications(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        if ($request->boolean('peek')) {
+            return response()->json(['unread' => $this->social->unreadNotifications($me)]);
+        }
+
+        $since  = $me->notifications_read_at;
+        $items  = $this->social->notifications($me);
+        $actors = User::whereIn('id', $items->pluck('actor_id')->unique())->get(['id', 'name', 'bio', 'avatar_path'])->keyBy('id');
+        $me->forceFill(['notifications_read_at' => now()])->save();
+
+        return response()->json(['data' => $items->filter(fn ($n) => $actors->has($n['actor_id']))->map(fn ($n) => [
+            'type'       => $n['type'],
+            'actor'      => $this->present->author($actors[$n['actor_id']]),
+            'post_id'    => $n['post_id'],
+            'text'       => $n['text'] === null ? null : \Illuminate\Support\Str::limit((string) $n['text'], 120),
+            'created_at' => $n['at']->toIso8601String(),
+            'unread'     => $since === null || $n['at']->gt($since),
+        ])->values()]);
+    }
+
+    /** POST /me/avatar (multipart: avatar) or DELETE /me/avatar. Answers {avatar_url}. */
+    public function avatar(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        if ($request->isMethod('delete')) {
+            $this->social->removeAvatar($me);
+
+            return response()->json(['avatar_url' => null]);
+        }
+
+        $file = $request->file('avatar');
+        if (! $file instanceof \Illuminate\Http\UploadedFile) {
+            $message = __('Pilih foto dulu.');
+
+            return response()->json(['error' => $message, 'errors' => ['avatar' => [$message]]], 422);
+        }
+        try {
+            $this->social->setAvatar($me, $file);
+        } catch (ValidationException $e) {
+            return $this->invalid($e);
+        }
+
+        return response()->json(['avatar_url' => $me->fresh()->avatarUrl()]);
+    }
+
     private function photo(Request $request): ?\Illuminate\Http\UploadedFile
     {
         $file = $request->file('photo');

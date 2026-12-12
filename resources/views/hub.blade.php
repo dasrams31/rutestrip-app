@@ -216,6 +216,63 @@
         </div>
     </section>
 
+    {{-- ================= BLOG ================= --}}
+    <section class="bg-rs-paper border-t border-rs-line" aria-labelledby="blog-title">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div class="min-w-0">
+                    <h2 id="blog-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9">{{ __('Dari blog RuteStrip') }}</h2>
+                    <p class="mt-3 text-rs-ink leading-relaxed max-w-2xl">{{ __('Panduan jalur, persiapan mendaki, dan kabar dari RuteStrip.') }}</p>
+                </div>
+                <a href="{{ route('blog.index') }}" class="rs-btn-ghost">{{ __('Semua tulisan') }}</a>
+            </div>
+            @if($posts->isEmpty())
+            <p class="mt-6 text-rs-muted">{{ __('Tulisan pertama sedang disiapkan.') }}</p>
+            @else
+            <ul class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach($posts as $p)
+                <li class="min-w-0">
+                    <article class="rs-card h-full overflow-hidden flex flex-col">
+                        <a href="{{ route('blog.show', $p) }}" class="block relative overflow-hidden bg-rs-z9 aspect-[16/9]" tabindex="-1" aria-hidden="true">
+                            @if($p->coverUrl())
+                            <img src="{{ $p->coverUrl() }}" alt="" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover">
+                            @else
+                            @include('partials.rs-contours', ['seed' => 11 + $p->id, 'tone' => 'dark', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[900, 150, 10], [260, 360, 7]]])
+                            @endif
+                        </a>
+                        <div class="p-5 flex flex-col grow">
+                            <p class="text-sm text-rs-muted"><time datetime="{{ $p->published_at->toDateString() }}">{{ $p->published_at->translatedFormat('j F Y') }}</time></p>
+                            <h3 class="rs-display uppercase text-3xl leading-[0.95] mt-2 text-rs-z9 [overflow-wrap:anywhere]"><a href="{{ route('blog.show', $p) }}" class="hover:underline underline-offset-4">{{ $p->title }}</a></h3>
+                            <p class="mt-3 text-rs-ink leading-relaxed">{{ $p->summary(140) }}</p>
+                        </div>
+                    </article>
+                </li>
+                @endforeach
+            </ul>
+            @endif
+        </div>
+    </section>
+
+    {{-- ================= DIRECTORY: every mountain and route in the list ================= --}}
+    <section class="bg-white border-t border-rs-line" aria-labelledby="directory-title">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+            <h2 id="directory-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9 [text-wrap:balance]">{{ __('Daftar gunung dan jalur pendakian') }}</h2>
+            <p class="mt-4 text-rs-ink leading-relaxed max-w-3xl">{{ __(':mountains gunung dan bukit dengan :routes jalur pendakian yang ada di RuteStrip. Ketuk nama gunung untuk membandingkan jalurnya, atau nama jalur untuk melihat peta, jarak, dan tanjakannya.', ['mountains' => $num($mountainCount), 'routes' => $num($routeCount)]) }}</p>
+            <ul class="mt-8 gap-x-10 sm:columns-2 lg:columns-3">
+                @foreach($directory as $m)
+                <li class="break-inside-avoid pb-5">
+                    <h3 class="font-bold text-rs-ink"><a href="{{ $m['url'] }}" class="inline-flex items-center min-h-[44px] text-rs-z9 underline underline-offset-4 decoration-rs-z7 [overflow-wrap:anywhere]">{{ $m['name'] }}</a></h3>
+                    <ul class="border-l-2 border-rs-line pl-3">
+                        @foreach($m['routes'] as $r)
+                        <li><a href="{{ $r['url'] }}" class="inline-flex items-center min-h-[40px] text-[0.9375rem] text-rs-z7 hover:underline underline-offset-4 [overflow-wrap:anywhere]">{{ $r['name'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </li>
+                @endforeach
+            </ul>
+        </div>
+    </section>
+
     {{-- ================= ABOUT ================= --}}
     <section class="relative overflow-hidden" aria-labelledby="about-title">
         @include('partials.rs-contours', ['seed' => 31, 'tone' => 'light', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[1060, 230, 10]]])

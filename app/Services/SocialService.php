@@ -33,6 +33,9 @@ class SocialService
 
     public const PER_PAGE = 20;
 
+    /** Side of a stored profile photo in pixels. */
+    public const AVATAR_PX = 400;
+
     public const BODY_MAX = 2000;
 
     public const COMMENT_MAX = 1000;
@@ -187,7 +190,7 @@ class SocialService
             return null;
         }
 
-        return Post::visible()->with(['user:id,name,bio', 'route:id,name'])->find((int) $id);
+        return Post::visible()->with(['user:id,name,bio,avatar_path', 'route:id,name'])->find((int) $id);
     }
 
     // --- Likes, saves, comments, reports -----------------------------------------
@@ -321,7 +324,7 @@ class SocialService
     /** Base query for posts anyone may see, with what the JSON needs. */
     public function postQuery(): Builder
     {
-        return Post::visible()->with(['user:id,name,bio', 'route:id,name']);
+        return Post::visible()->with(['user:id,name,bio,avatar_path', 'route:id,name']);
     }
 
     /**
@@ -383,7 +386,7 @@ class SocialService
 
     public function comments(Post $post, ?string $cursor): array
     {
-        return $this->page(PostComment::with('user:id,name')->where('post_id', $post->id), 'id', 'id', $cursor, 'asc');
+        return $this->page(PostComment::with('user:id,name,avatar_path')->where('post_id', $post->id), 'id', 'id', $cursor, 'asc');
     }
 
     /** followers or following of $user, newest follow first. */
@@ -392,7 +395,7 @@ class SocialService
         [$mine, $theirs] = $which === 'followers' ? ['followed_id', 'follower_id'] : ['follower_id', 'followed_id'];
         $query = User::query()->join('follows', "follows.$theirs", '=', 'users.id')
             ->where("follows.$mine", $user->id)
-            ->select('users.id', 'users.name', 'users.bio', 'follows.id as follow_id');
+            ->select('users.id', 'users.name', 'users.bio', 'users.avatar_path', 'follows.id as follow_id');
 
         return $this->page($query, 'follows.id', 'follow_id', $cursor);
     }
@@ -403,7 +406,73 @@ class SocialService
         $like = '%' . addcslashes($q, '\\%_') . '%';
 
         return User::query()->where('name', 'like', $like)->orderBy('name')->orderBy('id')
-            ->limit(self::PER_PAGE)->get(['id', 'name', 'bio']);
+            ->limit(self::PER_PAGE)->get(['id', 'name', 'bio', 'avatar_path']);
+    }
+
+    /**
+     * Hikers [$me] does not follow yet: the ones who already follow [$me] first, then the
+     * ones with the most followers, then the ones who post the most. Accounts with
+     * neither a follower nor a post, and that do not follow [$me], are left out.
+     */
+    public function suggestions(User $me, int $limit = 5): Collection
+    {
+        $followers = DB::table('follows')->selectRaw('count(*)')->whereColumn('followed_id', 'users.id');
+        $posts     = DB::table('posts')->selectRaw('count(*)')->whereColumn('user_id', 'users.id')->whereNull('deleted_at');
+        $followsMe = DB::table('follows')->selectRaw('count(*)')->whereColumn('follower_id', 'users.id')->where('followed_id', $me->id);
+
+        return User::query()
+            ->where('users.id', '!=', $me->id)
+            ->whereNotIn('users.id', DB::table('follows')->select('followed_id')->where('follower_id', $me->id))
+            ->where(fn ($q) => $q->whereExists((clone $followers)->select(DB::raw(1)))
+                ->orWhereExists((clone $posts)->select(DB::raw(1)))
+                ->orWhereExists((clone $followsMe)->select(DB::raw(1))))
+            ->select('users.id', 'users.name', 'users.bio', 'users.avatar_path')
+            ->selectSub($followers, 'followers_n')
+            ->selectSub($posts, 'posts_n')
+            ->selectSub($followsMe, 'follows_me_n')
+            ->orderByDesc('follows_me_n')->orderByDesc('followers_n')->orderByDesc('posts_n')->orderByDesc('users.id')
+            ->limit($limit)->get();
+    }
+
+    /**
+     * What happened around [$me] lately, newest first: likes and comments on their posts
+     * and new followers. Worked out from the rows themselves, so nothing is stored twice.
+     *
+     * @return Collection<int, array{type: string, actor_id: int, post_id: ?int, text: ?string, at: \Illuminate\Support\Carbon}>
+     */
+    public function notifications(User $me, int $limit = 40): Collection
+    {
+        $likes = DB::table('post_likes')->join('posts', 'posts.id', '=', 'post_likes.post_id')
+            ->where('posts.user_id', $me->id)->whereNull('posts.deleted_at')->where('post_likes.user_id', '!=', $me->id)
+            ->orderByDesc('post_likes.id')->limit($limit)
+            ->get(['post_likes.user_id as actor_id', 'post_likes.post_id', 'posts.body as text', 'post_likes.created_at as at'])
+            ->map(fn ($r) => ['type' => 'like'] + (array) $r);
+        $comments = DB::table('post_comments')->join('posts', 'posts.id', '=', 'post_comments.post_id')
+            ->where('posts.user_id', $me->id)->whereNull('posts.deleted_at')->whereNull('post_comments.deleted_at')->where('post_comments.user_id', '!=', $me->id)
+            ->orderByDesc('post_comments.id')->limit($limit)
+            ->get(['post_comments.user_id as actor_id', 'post_comments.post_id', 'post_comments.body as text', 'post_comments.created_at as at'])
+            ->map(fn ($r) => ['type' => 'comment'] + (array) $r);
+        $follows = DB::table('follows')->where('followed_id', $me->id)->orderByDesc('id')->limit($limit)
+            ->get(['follower_id as actor_id', 'created_at as at'])
+            ->map(fn ($r) => ['type' => 'follow', 'post_id' => null, 'text' => null] + (array) $r);
+
+        return $likes->concat($comments)->concat($follows)
+            ->filter(fn ($n) => $n['at'] !== null)
+            ->map(fn ($n) => ['actor_id' => (int) $n['actor_id'], 'post_id' => $n['post_id'] === null ? null : (int) $n['post_id'], 'at' => \Illuminate\Support\Carbon::parse($n['at'])] + $n)
+            ->sortByDesc('at')->take($limit)->values();
+    }
+
+    /** How many notifications are newer than the last time [$me] opened the list. */
+    public function unreadNotifications(User $me): int
+    {
+        $since = $me->notifications_read_at;
+        $after = fn ($query, string $column) => $since ? $query->where($column, '>', $since) : $query;
+
+        return $after(DB::table('post_likes')->join('posts', 'posts.id', '=', 'post_likes.post_id')
+                ->where('posts.user_id', $me->id)->whereNull('posts.deleted_at')->where('post_likes.user_id', '!=', $me->id), 'post_likes.created_at')->count()
+            + $after(DB::table('post_comments')->join('posts', 'posts.id', '=', 'post_comments.post_id')
+                ->where('posts.user_id', $me->id)->whereNull('posts.deleted_at')->whereNull('post_comments.deleted_at')->where('post_comments.user_id', '!=', $me->id), 'post_comments.created_at')->count()
+            + $after(DB::table('follows')->where('followed_id', $me->id), 'follows.created_at')->count();
     }
 
     /**
@@ -648,6 +717,50 @@ class SocialService
             return $path;
         } finally {
             @ini_set('memory_limit', (string) $previous);
+        }
+    }
+
+    /**
+     * Profile photo: checked like a post photo, cut to a centred square and saved as a
+     * 400 px JPEG under storage/app/public/avatars. The old file of [$user] is removed.
+     *
+     * @throws ValidationException under the key "avatar"
+     */
+    public function setAvatar(User $user, UploadedFile $photo): void
+    {
+        if ($error = $this->photoError($photo)) {
+            throw ValidationException::withMessages(['avatar' => $error]);
+        }
+        $src = @imagecreatefromstring((string) file_get_contents($photo->getRealPath()));
+        if (! $src) {
+            throw ValidationException::withMessages(['avatar' => __('Foto harus berupa gambar JPG, PNG, atau WebP.')]);
+        }
+        $src  = $this->orient($src, $photo->getRealPath());
+        $side = min(imagesx($src), imagesy($src));
+        $dst  = imagecreatetruecolor(self::AVATAR_PX, self::AVATAR_PX);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, (int) ((imagesx($src) - $side) / 2), (int) ((imagesy($src) - $side) / 2), self::AVATAR_PX, self::AVATAR_PX, $side, $side);
+        imagedestroy($src);
+
+        ob_start();
+        imagejpeg($dst, null, 85);
+        $jpeg = (string) ob_get_clean();
+        imagedestroy($dst);
+
+        $old  = $user->avatar_path;
+        $path = 'avatars/' . Str::random(40) . '.jpg';
+        Storage::disk('public')->put($path, $jpeg);
+        $user->forceFill(['avatar_path' => $path])->save();
+        if ($old) {
+            Storage::disk('public')->delete($old);
+        }
+    }
+
+    public function removeAvatar(User $user): void
+    {
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+            $user->forceFill(['avatar_path' => null])->save();
         }
     }
 

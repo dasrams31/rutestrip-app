@@ -30,7 +30,8 @@ class AccountDeletionService
         $chatCleared = $this->clearChatHistory($user);
 
         $photos = DB::table('posts')->where('user_id', $user->getKey())->whereNotNull('photo_path')->pluck('photo_path')
-            ->merge(DB::table('certificates')->where('user_id', $user->getKey())->pluck('photo_path'));
+            ->merge(DB::table('certificates')->where('user_id', $user->getKey())->pluck('photo_path'))
+            ->merge(array_filter([$user->avatar_path]));
 
         DB::transaction(function () use ($user) {
             if (Schema::hasTable('sessions')) {
