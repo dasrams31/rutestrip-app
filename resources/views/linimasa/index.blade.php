@@ -148,7 +148,7 @@
 
         {{-- Your profile at a glance (wide screens; phones reach it from the account menu). --}}
         @if($me)
-        <asideclass="hidden lg:block lg:col-span-4" aria-labelledby="me-title">
+        <aside class="hidden lg:block lg:col-span-4" aria-labelledby="me-title">
             <div class="rs-card p-5 lg:sticky lg:top-24">
                 <div class="flex items-center gap-3">
                     @include('linimasa.partials.avatar', ['name' => $me->name, 'photo' => $me->avatarUrl(), 'size' => 'lg'])

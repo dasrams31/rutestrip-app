@@ -14,7 +14,7 @@
     <span class="sr-only">{{ $name ?? '' }} ({{ __('masuk dulu') }})</span>
 </a>
 @else
-<formmethod="POST" action="{{ route('profiles.follow', $userId) }}" data-social="follow" data-user="{{ $userId }}" class="shrink-0 {{ !empty($main) ? 'w-full sm:w-auto' : '' }}">
+<form method="POST" action="{{ route('profiles.follow', $userId) }}" data-social="follow" data-user="{{ $userId }}" class="shrink-0 {{ !empty($main) ? 'w-full sm:w-auto' : '' }}">
     @csrf
     <input type="hidden" name="_method" value="{{ $following ? 'DELETE' : 'POST' }}">
     <button type="submit" aria-pressed="{{ $following ? 'true' : 'false' }}"
