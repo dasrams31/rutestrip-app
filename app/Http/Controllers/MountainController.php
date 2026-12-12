@@ -27,6 +27,13 @@ class MountainController extends Controller
     public function show(string $mountain)
     {
         $found = $this->mountains->find($mountain);
+        if (! $found) {
+            // A name that now lives under another mountain ("lawu-tahura" is Gunung Lawu).
+            $merged = $this->mountains->slugOf(str_replace('-', ' ', $mountain));
+            if ($merged !== $mountain && $this->mountains->find($merged)) {
+                return redirect()->route('mountains.show', $merged, 301);
+            }
+        }
         abort_unless($found, 404);
 
         return view('mountains.show', [

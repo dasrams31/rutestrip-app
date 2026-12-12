@@ -19,6 +19,20 @@ class MountainService
     /** Spelling variants of one mountain in the route list. */
     private const ALIASES = ['arjuna' => 'arjuno'];
 
+    /**
+     * Route names that belong to a mountain listed under another name: a peak or
+     * a traverse of the same massif. Keyed by the lowercase name without "Gunung".
+     */
+    private const SAME_MOUNTAIN = [
+        'gede'                        => 'Gunung Gede Pangrango',
+        'lawu tahura'                 => 'Gunung Lawu',
+        'muria puncak 29'             => 'Gunung Muria',
+        'watupayon muria'             => 'Gunung Muria',
+        'puncak argojembangan muria'  => 'Gunung Muria',
+        'salak dua'                   => 'Gunung Salak',
+        'argopuro baderan to bremi'   => 'Gunung Argopuro',
+    ];
+
     /** "Mt. Merbabu via Selo" -> "Gunung Merbabu". */
     public function nameOf(string $routeName): string
     {
@@ -28,7 +42,7 @@ class MountainService
             $name = preg_replace('/\b' . preg_quote($from, '/') . '\b/iu', ucfirst($to), $name);
         }
 
-        return $name;
+        return self::SAME_MOUNTAIN[mb_strtolower(preg_replace('/^gunung\s+/iu', '', $name))] ?? $name;
     }
 
     /** "Gunung Merbabu" -> "merbabu"; "Puncak Upas" -> "puncak-upas". */
@@ -45,7 +59,7 @@ class MountainService
      */
     public function all(): Collection
     {
-        return collect(Cache::remember('mountains:v1', 600, function () {
+        return collect(Cache::remember('mountains:v2', 600, function () {
             $routes = HikingRoute::query()
                 ->select(['id', 'name', 'distance_km', 'narrative_text', 'province', 'regency', 'basecamp_lat', 'basecamp_lng'])
                 ->selectRaw("json_extract(route_coordinates, '$[0]') as start_point")

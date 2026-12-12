@@ -35,10 +35,15 @@ class MountainPagesTest extends TestCase
         $this->route('Gunung Arjuno via Cangar', 7.4, 1444, 3322, [-7.75, 112.55], ['province' => 'Jawa Timur', 'regency' => 'Kota Batu']);
         HikingRoute::create(['name' => 'Gunung Rahasia via Belum Terbit', 'gpx_file_path' => 'gpx_files/y.gpx', 'distance_km' => 5, 'elevation_gain_m' => 500,
             'naismith_duration_hour' => 2, 'review_status' => 'pending']);
+        // A peak of the same massif is listed under its mountain, and its old address moves there.
+        $this->route('Gunung Lawu Tahura', 5.0, 900, 2100, [-7.66, 111.15], ['regency' => 'Karanganyar']);
+        $this->route('Mt. Lawu via Cetho', 8.0, 1700, 3265, [-7.60, 111.16], ['regency' => 'Karanganyar']);
         Cache::flush();
 
         $mountains = app(MountainService::class);
-        $this->assertSame(['andong', 'arjuno', 'merbabu'], $mountains->all()->keys()->all());
+        $this->assertSame(['andong', 'arjuno', 'lawu', 'merbabu'], $mountains->all()->keys()->all());
+        $this->assertSame(2, $mountains->find('lawu')['routes']);
+        $this->get('/gunung/lawu-tahura')->assertRedirect(route('mountains.show', 'lawu'));
         $merbabu = $mountains->find('merbabu');
         $this->assertSame('Gunung Merbabu', $merbabu['name']);
         $this->assertSame(2, $merbabu['routes']);
