@@ -171,12 +171,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit')->middleware('throttle:5,1');
-    // "Masuk dengan Google": 404 until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
-    Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google');
-    Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
     Route::get('/admin/login', [AuthController::class, 'showAdminLoginForm'])->name('admin.login');
     Route::post('/admin/login', [AuthController::class, 'adminLogin'])->name('admin.login.submit');
 });
+// "Masuk dengan Google": 404 until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
+// Not in the guest group: the Android app opens these in the phone's browser (?app=),
+// where somebody may already be signed in. Without ?app= a signed-in visitor goes to the dashboard.
+Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google');
+Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
 
 // ALTCHA challenge for the register form. Fetched by the widget without
 // X-Requested-With, so it runs without the session: otherwise it becomes the
@@ -281,12 +283,15 @@ Route::middleware('auth')->group(function () {
 });
 
 // ---------------------------------------------------------------------------
-// Linimasa (social timeline, docs/API.md): post and profile pages are public and
-// read-only for guests (noindex); the timeline, saved posts and every action need
-// a login. Actions are CSRF forms that answer JSON when fetched (LinimasaController).
+// Linimasa (social timeline, docs/API.md): the timeline, post and profile pages are
+// public and read-only for guests (noindex); the "following" feed, search, saved
+// posts and every action need a login. The two "/masuk" links are where a guest's
+// like, save and follow buttons point: login first, then back to the page.
+// Actions are CSRF forms that answer JSON when fetched (LinimasaController).
 // ---------------------------------------------------------------------------
 Route::controller(\App\Http\Controllers\LinimasaController::class)->group(function () {
     Route::middleware('throttle:120,1,web-social-read')->group(function () {
+        Route::get('/linimasa', 'index')->name('linimasa');
         Route::get('/p/{post}', 'show')->whereNumber('post')->name('posts.show');
         Route::get('/p/{post}/masuk', 'login')->whereNumber('post')->name('posts.login');
         Route::get('/u/{user}', 'profile')->whereNumber('user')->name('profiles.show');
@@ -294,7 +299,8 @@ Route::controller(\App\Http\Controllers\LinimasaController::class)->group(functi
         Route::get('/u/{user}/mengikuti', 'following')->whereNumber('user')->name('profiles.following');
     });
     Route::middleware('auth')->group(function () {
-        Route::get('/linimasa', 'index')->name('linimasa');
+        Route::get('/linimasa/masuk', fn () => redirect()->route('linimasa'))->name('linimasa.login');
+        Route::get('/u/{user}/masuk', fn (string $user) => redirect()->route('profiles.show', $user))->whereNumber('user')->name('profiles.login');
         Route::get('/linimasa/cari', 'search')->middleware('throttle:60,1,web-user-search')->name('linimasa.search');
         Route::get('/linimasa/notifikasi', 'notifications')->name('linimasa.notifications');
         Route::get('/akun/disimpan', 'saved')->name('account.saved');

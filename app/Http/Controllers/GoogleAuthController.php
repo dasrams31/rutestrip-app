@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\SsoService;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +34,9 @@ class GoogleAuthController extends Controller
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     private const USER_URL  = 'https://openidconnect.googleapis.com/v1/userinfo';
 
+    private const APP_CACHE        = 'google_app:';
+    private const APP_CODE_SECONDS = 120;
+
     public function __construct(private SsoService $sso)
     {
     }
@@ -39,12 +46,26 @@ class GoogleAuthController extends Controller
         return filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
     }
 
-    /** GET /auth/google: send the visitor to Google's consent page. */
+    /**
+     * GET /auth/google: send the visitor to Google's consent page.
+     *
+     * The Android app opens this in the phone's browser with ?app=<challenge>, where the
+     * challenge is base64url(sha256(verifier)) of a secret the app keeps. The callback then
+     * hands a one-time code back to the app through the rutestrip:// link, and only the
+     * app that holds the verifier can swap it for a token (appClaim).
+     */
     public function redirect(Request $request): RedirectResponse
     {
         abort_unless(self::enabled(), 404);
-        if (Auth::check()) {
-            return redirect()->route('user.dashboard');
+
+        $challenge = $request->query('app');
+        if (is_string($challenge) && preg_match('/^[A-Za-z0-9_-]{43}$/', $challenge)) {
+            $request->session()->put('google_app_challenge', $challenge);
+        } else {
+            $request->session()->forget('google_app_challenge');
+            if (Auth::check()) {
+                return redirect()->route('user.dashboard');
+            }
         }
 
         $state = Str::random(40);
@@ -61,9 +82,14 @@ class GoogleAuthController extends Controller
     }
 
     /** GET /auth/google/callback?code=&state= */
-    public function callback(Request $request): RedirectResponse
+    public function callback(Request $request): RedirectResponse|View
     {
         abort_unless(self::enabled(), 404);
+
+        $challenge = $request->session()->pull('google_app_challenge');
+        if (! is_string($challenge) && Auth::check()) {
+            return redirect()->route('user.dashboard');
+        }
 
         $state = $request->session()->pull('google_oauth_state');
         $code  = $request->query('code');
@@ -105,6 +131,15 @@ class GoogleAuthController extends Controller
             $user->forceFill(['google_id' => $profile['id']])->save();
         }
 
+        if (is_string($challenge)) {
+            // For the app: this browser is not signed in. The code works once, for two minutes,
+            // and only together with the verifier behind the challenge.
+            $code = Str::random(48);
+            Cache::put(self::APP_CACHE . hash('sha256', $code), ['user' => $user->id, 'challenge' => $challenge], self::APP_CODE_SECONDS);
+
+            return view('auth.google-app', ['link' => 'rutestrip://auth/google?code=' . $code, 'name' => $user->name]);
+        }
+
         Auth::login($user, true);
         $request->session()->regenerate();
         Cookie::queue($this->sso->cookie($user));
@@ -112,6 +147,32 @@ class GoogleAuthController extends Controller
         return redirect()->intended(route('user.dashboard'))->with('success', $created
             ? __('account.register.success', ['name' => $user->name])
             : __('account.login.welcome', ['name' => $user->name]));
+    }
+
+    /** GET /api/v1/auth/google: tells the app whether to show its Google button. */
+    public function appStatus(): JsonResponse
+    {
+        return response()->json(['enabled' => self::enabled()]);
+    }
+
+    /** POST /api/v1/auth/google {code, verifier}: the app's one-time code for the same answer as /api/sso/login. */
+    public function appClaim(Request $request, ActivityLogger $activity): JsonResponse
+    {
+        abort_unless(self::enabled(), 404);
+
+        $code     = $request->input('code');
+        $verifier = $request->input('verifier');
+        $entry    = is_string($code) && $code !== '' ? Cache::pull(self::APP_CACHE . hash('sha256', $code)) : null;
+        $expected = is_string($verifier) ? rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=') : '';
+        $user     = is_array($entry) && hash_equals((string) $entry['challenge'], $expected) ? User::find($entry['user']) : null;
+
+        if (! $user || $user->isAdmin()) {
+            return response()->json(['error' => __('Masuk dengan Google dibatalkan atau sudah kedaluwarsa. Coba lagi.')], 422);
+        }
+
+        $activity->recordLogin($user, 'app-google');
+
+        return response()->json(['token' => $this->sso->issue($user), 'user' => $this->sso->userPayload($user)]);
     }
 
     /**

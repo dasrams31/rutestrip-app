@@ -331,10 +331,10 @@ class SocialService
      * Feed: following = me + people I follow + the official AI account (shown to
      * everyone, followed or not), or all. Stories are never in the feed.
      */
-    public function feed(User $user, string $scope, ?string $cursor): array
+    public function feed(?User $user, string $scope, ?string $cursor): array
     {
         $query = $this->postQuery()->where('type', '!=', 'story');
-        if ($scope !== 'all') {
+        if ($scope !== 'all' && $user !== null) {
             $query->where(fn ($q) => $q->where('user_id', $user->id)
                 ->orWhereIn('user_id', DB::table('follows')->select('followed_id')->where('follower_id', $user->id))
                 ->orWhereIn('user_id', $this->officialAiIds()));

@@ -72,5 +72,22 @@ Jangan menjalankan `php artisan config:cache`.
 
 - Akun yang dibuat lewat Google tidak punya kata sandi yang diketahui pemiliknya, jadi
   masuknya selalu lewat Google.
-- Aplikasi Android belum punya tombol Google. Akun yang dibuat lewat Google di web baru
-  bisa dipakai di aplikasi setelah fitur itu ditambahkan di aplikasi.
+
+## Aplikasi Android (mulai versi 1.5.1)
+
+Tombol Google di layar Masuk dan Daftar aplikasi tampil sendiri begitu kunci di atas
+terpasang di server (`GET /api/v1/auth/google` menjawab `{"enabled": true}`). Tidak ada
+kunci Google di dalam aplikasi, dan tidak perlu membuat klien OAuth jenis Android.
+
+1. Aplikasi membuat rahasia acak (verifier), menyimpannya di HP, lalu membuka
+   `https://rutestrip.ai.id/auth/google?app=<challenge>` di browser HP. Challenge adalah
+   SHA-256 dari verifier.
+2. Pengguna memilih akun Google di browser. Setelah berhasil, halaman
+   "Kembali ke aplikasi" membuka `rutestrip://auth/google?code=...`. Browser itu sendiri
+   tidak ikut masuk ke akun RuteStrip.
+3. Aplikasi menukar kode itu bersama verifier lewat `POST /api/v1/auth/google` dan
+   menerima token yang sama dengan masuk lewat email. Kode berlaku 2 menit, sekali pakai,
+   dan tidak berguna tanpa verifier yang hanya ada di HP itu.
+
+Alur ini memakai alamat callback `https://rutestrip.ai.id/auth/google/callback` yang
+sudah ada di langkah 5, jadi tidak ada yang perlu ditambah di Google Cloud.

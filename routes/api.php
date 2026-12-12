@@ -38,6 +38,12 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
     Route::post('/routes/{route}/like', [RouteApiController::class, 'like'])
         ->middleware('throttle:30,1,api-v1-like')->name('routes.like');
 
+    // "Masuk dengan Google" in the app (docs/GOOGLE-LOGIN.md): is it on, and the one-time code for a token.
+    Route::get('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'appStatus'])
+        ->middleware('throttle:60,1,api-v1-google')->name('auth.google');
+    Route::post('/auth/google', [\App\Http\Controllers\GoogleAuthController::class, 'appClaim'])
+        ->middleware('throttle:10,1,api-v1-google-claim')->name('auth.google.claim');
+
     // Signed-in only (SsoBearer turns the bearer token into $request->user()).
     Route::middleware(\App\Http\Middleware\SsoBearer::class)->group(function () {
         Route::post('/routes', [UploadApiController::class, 'store'])

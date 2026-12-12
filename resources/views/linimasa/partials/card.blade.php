@@ -148,11 +148,12 @@
             </button>
         </form>
         @else
-        <p class="rs-act">
+        <a href="{{ route('posts.login', $p['id']) }}" rel="nofollow" class="rs-act" title="{{ __('Masuk untuk menyukai') }}">
             <x-icon name="heart-outline" class="w-5 h-5" />
             <span class="rs-num">{{ $p['likes_count'] }}</span>
             <span class="sr-only sm:not-sr-only">{{ __('Suka') }}</span>
-        </p>
+            <span class="sr-only">({{ __('masuk dulu') }})</span>
+        </a>
         @endif
 
         <a href="{{ $postUrl }}#komentar" class="rs-act">
@@ -172,7 +173,11 @@
             </button>
         </form>
         @else
-        <span aria-hidden="true"></span>
+        <a href="{{ route('posts.login', $p['id']) }}" rel="nofollow" class="rs-act" title="{{ __('Masuk untuk menyimpan') }}">
+            <x-icon name="bookmark" class="w-5 h-5" />
+            <span class="sr-only sm:not-sr-only">{{ __('Simpan') }}</span>
+            <span class="sr-only">({{ __('masuk dulu') }})</span>
+        </a>
         @endif
 
         <a href="{{ $p['share_url'] }}" class="rs-act" data-share data-title="{{ __('Kiriman :name di RuteStrip', ['name' => $p['author']['name']]) }}">

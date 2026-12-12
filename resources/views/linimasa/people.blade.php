@@ -45,7 +45,7 @@
                     <p class="text-sm rs-muted truncate">{{ $person['bio'] }}</p>
                     @endif
                 </div>
-                @if($me && (int) $me->id !== (int) $person['id'])
+                @if(! $me || (int) $me->id !== (int) $person['id'])
                 @include('linimasa.partials.follow-button', ['userId' => $person['id'], 'following' => $person['is_following'], 'main' => false, 'name' => $person['name']])
                 @endif
             </li>

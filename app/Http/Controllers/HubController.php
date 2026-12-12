@@ -39,6 +39,7 @@ class HubController extends Controller
                 'app'         => 'https://app.rutestrip.ai.id/',
                 'chat'        => rtrim((string) config('services.webchat.url'), '/') . '/',
                 'certificate' => route('certificates.index'),
+                'track'       => $main . '/lacak',
             ],
         ]);
     }

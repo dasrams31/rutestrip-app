@@ -55,7 +55,24 @@ class SocialWebTest extends TestCase
         $this->get('/u/' . $author->id . '/pengikut')->assertOk();
         $this->get('/u/' . $author->id . '/mengikuti')->assertOk();
 
-        $this->get('/linimasa')->assertRedirect(route('login'));
+        // The timeline is open to guests, read-only: no composer, and the buttons lead to the login.
+        $this->get('/linimasa')->assertOk()
+            ->assertSee('Kamu sedang melihat sebagai tamu')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee(route('posts.show', $post->id), false)
+            ->assertSee(route('posts.login', $post->id), false)
+            ->assertSee(route('linimasa.login'), false)
+            ->assertDontSee('data-composer', false)
+            ->assertDontSee(route('posts.like', $post->id), false)
+            ->assertDontSee(route('posts.save', $post->id), false);
+        $this->get('/linimasa?tab=mengikuti')->assertOk()->assertSee(route('posts.show', $post->id), false);
+        $this->get('/u/' . $author->id)->assertSee(route('profiles.login', $author->id), false);
+        $this->post('/linimasa', ['body' => 'Tamu menulis'])->assertRedirect(route('login'));
+        $this->post('/u/' . $author->id . '/ikuti')->assertRedirect(route('login'));
+        $this->get('/linimasa/cari')->assertRedirect(route('login'));
+        $this->get('/u/' . $author->id . '/masuk')->assertRedirect(route('login'));
+        $this->assertStringEndsWith('/u/' . $author->id . '/masuk', session('url.intended'));
+        $this->get('/linimasa/masuk')->assertRedirect(route('login'));
         $this->get('/akun/disimpan')->assertRedirect(route('login'));
         $this->post('/p/' . $post->id . '/suka')->assertRedirect(route('login'));
         $this->get('/p/' . $post->id . '/masuk')->assertRedirect(route('login'));

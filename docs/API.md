@@ -42,6 +42,8 @@ tests in `tests/Feature/MobileApiTest.php`.
 | POST | `/search` | `{query: 3..500 chars, all_routes?: bool}`. Same ranking as the website: SBERT query embedding plus `RouteSearchService::rank` and `plan`. Returns up to 10 `results` (summary plus `similarity_score`, `match_label`, `why`), `plan` (`intents`, `sort`, `also`, `mountains`, `mountain_filter`, `region_labels`, `region_filter`, `all_routes`), `explanation` (`filter_line`, `sort_line`, `also_line`, `notice`, `can_search_all`, `search_all_label`) and `search_time_ms`. 503 when the model service is down. A signed-in search is saved to the user's history. |
 | POST | `/routes/{id}/like` | Token required. `{liked?: bool}` sets the state; without it the like is toggled. Returns `{liked, count}`. |
 | GET | `/likes` | Token required. The user's liked routes, newest like first. |
+| GET | `/auth/google` | `{enabled}`: whether "Masuk dengan Google" is switched on (docs/GOOGLE-LOGIN.md). The app shows its Google button only when true. |
+| POST | `/auth/google` | `{code, verifier}`. The one-time code the browser sign-in handed back through `rutestrip://auth/google?code=`, with the verifier whose SHA-256 (base64url, no padding) was sent as `?app=` to `/auth/google`. Answers `{token, user}` like `/api/sso/login`; 422 when the code is unknown, used, older than 2 minutes or the verifier does not match. 10/min. |
 
 ## Route page extras
 

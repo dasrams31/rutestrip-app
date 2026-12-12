@@ -15,7 +15,7 @@
             'url' => $s['share_url'],
         ], $g['items']),
     ], $stories);
-    $myStories = ! empty($stories) && (int) $stories[0]['author']['id'] === (int) $me->id;
+    $myStories = $me && ! empty($stories) && (int) $stories[0]['author']['id'] === (int) $me->id;
 @endphp
 
 @section('content')
@@ -24,7 +24,7 @@
 <div class="rs-app pb-16">
     @include('partials.rs-head', [
         'title' => __('Linimasa'),
-        'lead' => __('Catatan, foto, dan rekaman pendakian dari kamu dan pendaki yang kamu ikuti.'),
+        'lead' => $me ? __('Catatan, foto, dan rekaman pendakian dari kamu dan pendaki yang kamu ikuti.') : __('Catatan, foto, dan rekaman pendakian dari para pendaki RuteStrip.'),
         'width' => 'max-w-5xl',
         'seed' => 211,
         'tabs' => $tabs,
@@ -32,8 +32,19 @@
     ])
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:grid lg:grid-cols-12 lg:gap-8">
-        <div class="lg:col-span-8 min-w-0">
-            @if($firstPage)
+        <div class="lg:col-span-8 min-w-0 {{ $me ? '' : 'lg:col-start-3' }}">
+            @if($firstPage && ! $me)
+            {{-- Guests read along; posting, liking, saving and following start with a login. --}}
+            <section class="rs-card p-4 sm:p-5" aria-labelledby="join-title">
+                <h2 id="join-title" class="rs-display uppercase text-2xl leading-none text-[#053b30]">{{ __('Kamu sedang melihat sebagai tamu') }}</h2>
+                <p class="mt-2 rs-muted max-w-prose">{{ __('Semua kiriman bisa dibaca tanpa akun. Untuk menulis kiriman, menyukai, menyimpan, berkomentar, atau mengikuti pendaki lain, masuk dulu.') }}</p>
+                <div class="mt-4 flex flex-col sm:flex-row gap-3">
+                    <a href="{{ route('linimasa.login') }}" class="rs-sign w-full sm:w-auto">{{ __('Masuk') }}</a>
+                    <a href="{{ route('register') }}" class="rs-btn-ghost w-full sm:w-auto">{{ __('Buat akun') }}</a>
+                </div>
+            </section>
+            @endif
+            @if($firstPage && $me)
             {{-- Stories: active 24 h posts of you and the people you follow. --}}
             <section aria-labelledby="stories-title" class="-mx-4 sm:mx-0">
                 <h2 id="stories-title" class="sr-only">{{ __('Cerita 24 jam') }}</h2>
@@ -120,7 +131,7 @@
                 <div class="rs-card p-6 sm:p-8">
                     @if($tab === 'semua')
                     <p class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('Belum ada kiriman') }}</p>
-                    <p class="mt-3 rs-muted max-w-prose">{{ __('Belum ada pendaki yang mengirim ke linimasa. Kiriman pertama bisa datang dari kotak di atas.') }}</p>
+                    <p class="mt-3 rs-muted max-w-prose">{{ $me ? __('Belum ada pendaki yang mengirim ke linimasa. Kiriman pertama bisa datang dari kotak di atas.') : __('Belum ada pendaki yang mengirim ke linimasa.') }}</p>
                     @else
                     <p class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('Linimasamu masih sepi') }}</p>
                     <p class="mt-3 rs-muted max-w-prose">{{ __('Di sini muncul kirimanmu dan kiriman pendaki yang kamu ikuti. Lihat tab Semua untuk menemukan pendaki lain.') }}</p>
@@ -136,7 +147,8 @@
         </div>
 
         {{-- Your profile at a glance (wide screens; phones reach it from the account menu). --}}
-        <aside class="hidden lg:block lg:col-span-4" aria-labelledby="me-title">
+        @if($me)
+        <asideclass="hidden lg:block lg:col-span-4" aria-labelledby="me-title">
             <div class="rs-card p-5 lg:sticky lg:top-24">
                 <div class="flex items-center gap-3">
                     @include('linimasa.partials.avatar', ['name' => $me->name, 'photo' => $me->avatarUrl(), 'size' => 'lg'])
@@ -180,6 +192,7 @@
                 @endif
             </div>
         </aside>
+        @endif
     </div>
 </div>
 

@@ -253,4 +253,44 @@ class SocialWebExtrasTest extends TestCase
             ->assertRedirect(route('admin.login'));
         $this->assertGuest();
     }
+
+    public function test_the_app_gets_a_one_time_code_and_swaps_it_with_its_verifier(): void
+    {
+        config(['services.google.client_id' => null, 'services.google.client_secret' => null]);
+        $this->getJson('/api/v1/auth/google')->assertOk()->assertExactJson(['enabled' => false]);
+        $this->postJson('/api/v1/auth/google', ['code' => 'x', 'verifier' => 'y'])->assertNotFound();
+
+        $this->fakeGoogle(['sub' => 'g-app', 'email' => 'app@example.com', 'email_verified' => true, 'name' => 'Pendaki App']);
+        $this->getJson('/api/v1/auth/google')->assertOk()->assertExactJson(['enabled' => true]);
+
+        $verifier  = str_repeat('v', 64);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        // Somebody else is signed in on the phone's browser: the app flow still runs, and leaves that session alone.
+        $other = User::factory()->create();
+        $this->actingAs($other);
+        parse_str((string) parse_url($this->get(route('auth.google', ['app' => $challenge]))->assertRedirect()->headers->get('Location'), PHP_URL_QUERY), $query);
+        $page = $this->get(route('auth.google.callback', ['code' => 'kode', 'state' => $query['state']]))
+            ->assertOk()->assertSee('Buka aplikasi RuteStrip');
+        $this->assertAuthenticatedAs($other);
+
+        $this->assertSame(1, preg_match('~rutestrip://auth/google\?code=([A-Za-z0-9]{48})~', $page->getContent(), $m));
+        $user = User::where('email', 'app@example.com')->firstOrFail();
+
+        // The wrong verifier burns the code; so a second try with the right one fails too.
+        $this->postJson('/api/v1/auth/google', ['code' => $m[1], 'verifier' => 'bukan-ini'])->assertStatus(422);
+        $this->postJson('/api/v1/auth/google', ['code' => $m[1], 'verifier' => $verifier])->assertStatus(422);
+
+        parse_str((string) parse_url($this->get(route('auth.google', ['app' => $challenge]))->headers->get('Location'), PHP_URL_QUERY), $query);
+        $page = $this->get(route('auth.google.callback', ['code' => 'kode', 'state' => $query['state']]))->assertOk();
+        preg_match('~rutestrip://auth/google\?code=([A-Za-z0-9]{48})~', $page->getContent(), $m);
+
+        $token = $this->postJson('/api/v1/auth/google', ['code' => $m[1], 'verifier' => $verifier])
+            ->assertOk()->assertJsonPath('user.email', 'app@example.com')->json('token');
+        $this->assertSame((string) $user->id, (string) app(\App\Services\SsoService::class)->decode($token)['sub']);
+        $this->postJson('/api/v1/auth/google', ['code' => $m[1], 'verifier' => $verifier])->assertStatus(422);
+
+        // A signed-in visitor on the website (no ?app=) is sent to the dashboard.
+        $this->get(route('auth.google'))->assertRedirect(route('user.dashboard'));
+    }
 }

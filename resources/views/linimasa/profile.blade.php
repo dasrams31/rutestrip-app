@@ -9,7 +9,7 @@
 @include('linimasa.partials.scripts')
 <div class="rs-app pb-16">
     @include('partials.rs-head', [
-        'back' => auth()->check() ? ['href' => route('linimasa'), 'label' => __('Linimasa')] : null,
+        'back' => ['href' => route('linimasa'), 'label' => __('Linimasa')],
         'eyebrow' => __('Profil pendaki'),
         'title' => $user->name,
         'titleClass' => 'text-[clamp(2.1rem,8vw,3.5rem)]',
@@ -41,9 +41,9 @@
             <div class="flex flex-col items-stretch sm:items-end gap-2">
                 @if($profile['is_me'])
                 <a href="{{ route('settings') }}#profile" class="rs-btn-ghost rs-btn-sm">{{ __('Ubah profil dan foto') }}</a>
-                @elseif(auth()->check())
+                @else
                 @include('linimasa.partials.follow-button', ['userId' => $user->id, 'following' => $profile['is_following'], 'main' => true, 'name' => $user->name])
-                @if($profile['follows_me'])
+                @if(auth()->check() && $profile['follows_me'])
                 <span class="rs-chip rs-chip-plain self-center sm:self-end">{{ __('Mengikutimu') }}</span>
                 @endif
                 @endif

@@ -6,7 +6,15 @@
 @php
     $offClass = !empty($main) ? 'rs-sign' : 'rs-btn';
 @endphp
-<form method="POST" action="{{ route('profiles.follow', $userId) }}" data-social="follow" data-user="{{ $userId }}" class="shrink-0 {{ !empty($main) ? 'w-full sm:w-auto' : '' }}">
+@guest
+{{-- Guests: the same button as a link; login first, then back to this hiker's profile. --}}
+<a href="{{ route('profiles.login', $userId) }}" rel="nofollow" title="{{ __('Masuk untuk mengikuti') }}"
+   class="{{ $offClass }} rs-btn-sm min-w-[7rem] shrink-0 {{ !empty($main) ? 'w-full sm:w-auto' : '' }}">
+    <span>{{ __('Ikuti') }}</span>
+    <span class="sr-only">{{ $name ?? '' }} ({{ __('masuk dulu') }})</span>
+</a>
+@else
+<formmethod="POST" action="{{ route('profiles.follow', $userId) }}" data-social="follow" data-user="{{ $userId }}" class="shrink-0 {{ !empty($main) ? 'w-full sm:w-auto' : '' }}">
     @csrf
     <input type="hidden" name="_method" value="{{ $following ? 'DELETE' : 'POST' }}">
     <button type="submit" aria-pressed="{{ $following ? 'true' : 'false' }}"
@@ -17,3 +25,4 @@
         <span class="sr-only">{{ $name ?? '' }}</span>
     </button>
 </form>
+@endguest

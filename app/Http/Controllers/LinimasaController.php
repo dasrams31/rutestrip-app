@@ -27,17 +27,31 @@ class LinimasaController extends Controller
     {
     }
 
-    /** GET /linimasa?tab=mengikuti|semua&cursor= (auth). With X-Requested-With: just the next cards. */
+    /**
+     * GET /linimasa?tab=mengikuti|semua&cursor=. With X-Requested-With: just the next cards.
+     * Guests read the "semua" feed only: no composer, no stories, and the buttons ask for a login.
+     */
     public function index(Request $request)
     {
         $me    = $request->user();
-        $tab   = $request->query('tab') === 'semua' ? 'semua' : 'mengikuti';
+        $tab   = $me === null || $request->query('tab') === 'semua' ? 'semua' : 'mengikuti';
         [$posts, $next] = $this->social->feed($me, $tab === 'semua' ? 'all' : 'following', $this->cursor($request));
         $cards = $this->present->posts($posts, $me);
         $more  = $next ? route('linimasa', ['tab' => $tab, 'cursor' => $next]) : null;
 
         if ($request->ajax()) {
             return view('linimasa.partials.cards', ['cards' => $cards, 'more' => $more]);
+        }
+
+        if ($me === null) {
+            return view('linimasa.index', [
+                'tab' => $tab, 'cards' => $cards, 'more' => $more, 'firstPage' => $this->cursor($request) === null,
+                'stories' => [], 'routes' => collect(), 'profile' => null, 'suggestions' => [],
+                'tabs' => [
+                    ['href' => route('linimasa'), 'label' => __('Semua'), 'active' => true],
+                    ['href' => route('linimasa.login'), 'label' => __('Masuk'), 'active' => false],
+                ],
+            ]);
         }
 
         $stories = array_map(fn ($g) => [

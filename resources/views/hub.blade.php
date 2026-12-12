@@ -168,6 +168,25 @@
                             </ul>
                         </div>
                     </article>
+
+                    {{-- For the people at home: open the position a hiker shares from the app. --}}
+                    <article class="mt-5 rs-card p-5 sm:p-8 grid lg:grid-cols-12 gap-x-10 gap-y-6 items-center border-t-4 border-t-rs-z7" aria-labelledby="svc-track">
+                        <div class="lg:col-span-6 min-w-0">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7 [overflow-wrap:anywhere]"><x-icon name="location-marker" class="w-5 h-5 shrink-0" />rutestrip.ai.id/lacak</p>
+                            <h3 id="svc-track" class="rs-display uppercase text-3xl sm:text-5xl leading-none text-rs-z9 mt-2">{{ __('Lacak pendaki') }}</h3>
+                            <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Pendaki bisa membagikan posisinya dari aplikasi. Keluarga atau petugas basecamp membuka tautannya dan melihat posisi terakhir di peta, tanpa akun dan tanpa memasang apa pun.') }}</p>
+                            <p class="mt-2 text-sm text-rs-muted leading-relaxed">{{ __('Posisi hanya terkirim saat HP pendaki dapat sinyal, jadi bisa tertinggal di gunung.') }}</p>
+                        </div>
+                        <form method="GET" action="{{ $links['track'] }}" class="lg:col-span-6 min-w-0">
+                            <label for="hub-kode" class="rs-label">{{ __('Tautan atau kode lacak') }}</label>
+                            <input type="text" name="kode" id="hub-kode" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" class="rs-input" aria-describedby="hub-kode-hint">
+                            <p id="hub-kode-hint" class="mt-2 text-sm text-rs-muted">{{ __('Tempel tautan yang dikirim pendakinya, misalnya lewat WhatsApp.') }}</p>
+                            <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-1">
+                                <button type="submit" class="rs-btn w-full sm:w-auto"><x-icon name="search" class="w-5 h-5 shrink-0" /><span>{{ __('Buka peta lokasi') }}</span></button>
+                                <a href="{{ $links['track'] }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Cara kerjanya') }}</a>
+                            </div>
+                        </form>
+                    </article>
                 </li>
 
                 {{-- ---------- Stage 3 ---------- --}}
@@ -203,6 +222,7 @@
                     [__('Belum tahu mau naik gunung apa'), __('Tulis keinginanmu di pencarian jalur: lama perjalanan, daerah, tingkat kesulitan.'), 'search', __('Cari jalur')],
                     [__('Sudah pilih gunung, bingung lewat jalur mana'), __('Buka halaman gunungnya dan bandingkan jarak, tanjakan, dan waktu tiap jalur.'), 'mountains', __('Daftar gunung')],
                     [__('Butuh peta dan rekaman perjalanan saat tidak ada sinyal'), __('Pasang aplikasi Android sebelum berangkat dan unduh petanya dulu.'), 'app', __('Aplikasi Android')],
+                    [__('Keluarga di rumah ingin tahu posisimu di gunung'), __('Bagikan lokasi dari aplikasi, lalu kirim tautannya. Mereka membukanya di halaman lacak.'), 'track', __('Lacak pendaki')],
                     [__('Mau tanya cepat tanpa membuka banyak halaman'), __('Tanya AI Chat, misalnya jalur mana yang cocok untuk pendaki pemula.'), 'chat', __('AI Chat')],
                     [__('Sudah turun gunung dan ingin punya buktinya'), __('Ajukan sertifikat pendakian dengan satu foto.'), 'certificate', __('Sertifikat')],
                 ] as [$when, $what, $key, $label])
@@ -283,6 +303,7 @@
                 <li><a href="https://doi.org/10.32520/stmsi.v15i4.6087" target="_blank" rel="noopener" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Baca artikel penelitiannya') }}</a></li>
                 <li><a href="https://s.peka.ai.id/rutestrip-notebook" target="_blank" rel="noopener" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Buka notebook Colab') }}</a></li>
                 <li><a href="https://www.threads.com/@rutestrip.ai.id" target="_blank" rel="noopener" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Ikuti di Threads') }}</a></li>
+                <li><a href="https://www.tiktok.com/@rutestrip.ai.id" target="_blank" rel="noopener" class="inline-flex items-center gap-2 min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4"><svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>{{ __('Ikuti di TikTok') }}</a></li>
             </ul>
             <p class="mt-4 text-sm text-rs-muted leading-relaxed max-w-3xl">{{ __('Data jalur RuteStrip untuk perencanaan, bukan alat navigasi. Kuota, penutupan jalur, dan aturan booking tetap harus dicek ke pengelola gunung.') }}</p>
         </div>
