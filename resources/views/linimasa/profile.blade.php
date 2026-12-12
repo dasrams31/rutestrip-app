@@ -60,7 +60,7 @@
                 <p class="text-sm rs-muted">{{ __('Bergabung :date', ['date' => $user->created_at?->translatedFormat('F Y')]) }}</p>
             </div>
 
-            @if($hs['certificates'] === 0)
+            @if($hs['certificates'] === 0 && $hs['reports'] === 0)
             <div class="mt-4 rs-card p-6">
                 <p class="rs-muted">{{ $profile['is_me'] ? __('Kamu belum punya sertifikat pendakian. Badge muncul di sini setelah sertifikat pertamamu terbit.') : __(':name belum punya sertifikat pendakian.', ['name' => $user->name]) }}</p>
                 @if($profile['is_me'])
@@ -78,11 +78,15 @@
                 @if($hs['climb_m'])
                 <div><dt class="text-sm rs-muted">{{ __('Total tanjakan') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['climb_m']) }} <span class="text-xl">m</span></dd></div>
                 @endif
+                @if($hs['reports'])
+                <div><dt class="text-sm rs-muted">{{ __('Laporan jalur') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['reports']) }}</dd></div>
+                @endif
             </dl>
 
             <h3 class="mt-6 font-bold text-rs-ink">{{ __('Badge') }}</h3>
             <div class="mt-3">@include('certificates._badges', ['badges' => $profile['is_me'] ? $hiking['badges'] : $earned, 'locked' => $profile['is_me']])</div>
 
+            @if($hiking['mountains'])
             <h3 class="mt-6 font-bold text-rs-ink">{{ __('Badge gunung') }}</h3>
             <ul class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @foreach($hiking['mountains'] as $mountain)
@@ -100,7 +104,8 @@
                 </li>
                 @endforeach
             </ul>
-            <p class="mt-4 text-sm rs-muted leading-relaxed">{{ __('Dihitung dari sertifikat pendakian yang sudah ditinjau admin.') }}
+            @endif
+            <p class="mt-4 text-sm rs-muted leading-relaxed">{{ __('Dihitung dari sertifikat pendakian dan laporan jalur yang sudah ditinjau admin.') }}
                 @if($profile['is_me'])<a href="{{ route('certificates.create') }}" class="font-semibold text-[#047857] underline underline-offset-4">{{ __('Buka sertifikatku') }}</a>@endif
             </p>
             @endif

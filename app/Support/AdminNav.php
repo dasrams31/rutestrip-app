@@ -18,6 +18,8 @@ class AdminNav
 
         $certificates = \App\Models\Certificate::where('status', \App\Models\Certificate::PENDING)->count();
 
+        $trailReports = \App\Models\TrailReport::where('status', \App\Models\TrailReport::PENDING)->count();
+
         $tabs = [
             ['key' => 'dashboard', 'href' => route('admin.dashboard'), 'label' => __('Dataset')],
             ['key' => 'users', 'href' => route('admin.users.index'), 'label' => __('Pengguna')],
@@ -30,6 +32,8 @@ class AdminNav
                 'count_label' => __(':count kiriman menunggu', ['count' => $pending])],
             ['key' => 'certificates', 'href' => route('admin.certificates'), 'label' => __('Sertifikat'), 'count' => $certificates,
                 'count_label' => __(':count pengajuan menunggu', ['count' => $certificates])],
+            ['key' => 'trail-reports', 'href' => route('admin.trail-reports'), 'label' => __('Laporan jalur'), 'count' => $trailReports,
+                'count_label' => __(':count laporan menunggu', ['count' => $trailReports])],
             ['key' => 'usability', 'href' => route('admin.usability'), 'label' => __('Uji kegunaan')],
         ];
 

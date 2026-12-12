@@ -501,6 +501,8 @@
                 </div>
             </section>
 
+            @include('routes._trail-reports')
+
             {{-- Reviews --}}
             <section id="ulasan" class="rs-card overflow-hidden" aria-labelledby="reviews-title">
                 <div class="px-4 sm:px-5 py-3 border-b border-rs-line flex flex-wrap items-baseline justify-between gap-2">

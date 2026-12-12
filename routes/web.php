@@ -80,6 +80,8 @@ Route::get('/routes/{route}/review/login', [RouteConditionsController::class, 'l
 // Reviews & Ratings (Auth required)
 Route::middleware('auth')->group(function () {
     Route::post('/routes/{route}/review', [RouteController::class, 'storeReview'])->name('routes.review.store');
+    // Trail condition report from a hiker; public after an admin approves it.
+    Route::post('/routes/{route}/laporan', [\App\Http\Controllers\TrailReportController::class, 'store'])->middleware('throttle:5,1,trail-report')->name('routes.trail-reports.store');
     Route::get('/routes/{route}/versions/create', [ProvenanceController::class, 'createVersion'])->name('routes.versions.create');
     Route::post('/routes/{route}/versions', [ProvenanceController::class, 'storeVersion'])->name('routes.versions.store');
     Route::get('/routes/{route}/provenance/export-verification-logs', [ProvenanceController::class, 'exportVerificationLogs'])->name('routes.provenance.export-verification-logs');
@@ -183,6 +185,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/sertifikat', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'index'])->name('certificates');
     Route::post('/sertifikat/{certificate}/terbitkan', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'approve'])->name('certificates.approve');
     Route::post('/sertifikat/{certificate}/tolak', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'reject'])->name('certificates.reject');
+    Route::get('/laporan-jalur', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'index'])->name('trail-reports');
+    Route::post('/laporan-jalur/{report}/tampilkan', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'approve'])->whereNumber('report')->name('trail-reports.approve');
+    Route::post('/laporan-jalur/{report}/tolak', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'reject'])->whereNumber('report')->name('trail-reports.reject');
+    Route::delete('/laporan-jalur/{report}', [\App\Http\Controllers\Admin\AdminTrailReportController::class, 'destroy'])->whereNumber('report')->name('trail-reports.destroy');
     Route::get('/log', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('logs');
     Route::get('/moderasi', [\App\Http\Controllers\Admin\AdminModerationController::class, 'index'])->name('moderation');
     Route::delete('/moderasi/{message}', [\App\Http\Controllers\Admin\AdminModerationController::class, 'destroy'])->whereNumber('message')->name('moderation.destroy');

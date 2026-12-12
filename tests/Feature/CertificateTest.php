@@ -208,7 +208,7 @@ class CertificateTest extends TestCase
         // Two routes on one mountain are one mountain; the height comes from the track.
         Certificate::whereIn('hiking_route_id', [$merbabu->id, $wekas->id])->update(['status' => Certificate::APPROVED, 'reviewed_at' => now()]);
         $record = $badges->forUser($user);
-        $this->assertSame(['certificates' => 2, 'mountains' => 1, 'highest_m' => 3142, 'climb_m' => 2924], $record['stats']);
+        $this->assertSame(['certificates' => 2, 'mountains' => 1, 'highest_m' => 3142, 'climb_m' => 2924, 'reports' => 0], $record['stats']);
         $this->assertSame([['name' => 'Gunung Merbabu', 'count' => 2, 'slug' => 'merbabu']], $record['mountains']);
         // Title: two hikes alone would be "Pemula", the 3.142 m route lifts it to the third title.
         $this->assertSame(3, $record['title']['level']);

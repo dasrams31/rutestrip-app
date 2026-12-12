@@ -37,7 +37,7 @@ class BadgeService
 
     /**
      * @return array{
-     *   stats: array{certificates: int, mountains: int, highest_m: ?int, climb_m: int},
+     *   stats: array{certificates: int, mountains: int, highest_m: ?int, climb_m: int, reports: int},
      *   title: array{level: int, of: int, name: ?string, next: ?array{name: string, how: string}},
      *   mountains: array<int, array{name: string, count: int, slug: ?string}>,
      *   badges: array<int, array{key: string, icon: string, name: string, how: string, earned: bool, progress: ?string}>
@@ -90,8 +90,16 @@ class BadgeService
                 $climb >= $target, __(':have dari :target m', ['have' => $n($climb), 'target' => $n($target)]));
         }
 
+        // Trail condition reports an admin approved: the one badge that does not need a certificate.
+        $reports = \App\Models\TrailReport::where('user_id', $user->getKey())->where('status', \App\Models\TrailReport::APPROVED)->count();
+        foreach ([1 => __('Pelapor jalur'), 5 => __('Lima laporan jalur')] as $target => $label) {
+            $badges[] = $this->badge("reports-$target", 'shield-check', $label,
+                $target === 1 ? __('Satu laporan kondisi jalur ditampilkan.') : __(':count laporan kondisi jalur ditampilkan.', ['count' => $target]),
+                $reports >= $target, $target === 1 ? null : __(':have dari :target laporan', ['have' => $reports, 'target' => $target]));
+        }
+
         return [
-            'stats'     => ['certificates' => $count, 'mountains' => $peaks, 'highest_m' => $highest, 'climb_m' => $climb],
+            'stats'     => ['certificates' => $count, 'mountains' => $peaks, 'highest_m' => $highest, 'climb_m' => $climb, 'reports' => $reports],
             'title'     => $this->title($count, $highest),
             'mountains' => array_values($mountains),
             'badges'    => $badges,
