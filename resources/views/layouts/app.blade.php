@@ -208,6 +208,9 @@
             ['href' => route('routes.index'), 'label' => __('Semua Rute'), 'icon' => 'map', 'active' => request()->routeIs('routes.index', 'routes.show', 'routes.similar', 'routes.provenance')],
             // Signed-out visitors are asked to log in first, then land on the timeline.
             ['href' => route('linimasa'), 'label' => __('Linimasa'), 'icon' => 'users', 'active' => request()->routeIs('linimasa', 'posts.*', 'profiles.*', 'account.saved')],
+            // 'wide': in the desktop row from xl only (no room between lg and xl); always in the mobile menu and the account menu.
+            // The desktop row shows labels without icons: the page width is capped at max-w-7xl, so five links plus icons do not fit at any width.
+            ['href' => route('certificates.index'), 'label' => __('Sertifikat'), 'icon' => 'flag', 'active' => request()->routeIs('certificates.*'), 'wide' => true],
             ['href' => $webchatUrl, 'label' => __('AI Chat'), 'icon' => 'chat', 'active' => false],
         ];
         $uploadActive = request()->routeIs('routes.create', 'routes.batch');
@@ -220,6 +223,7 @@
             ['href' => route('user.dashboard'), 'label' => __('Dashboard'), 'icon' => 'home'],
             ['href' => route('user.favorites'), 'label' => __('Rute Favorit'), 'icon' => 'heart-outline'],
             ['href' => route('account.submissions'), 'label' => __('Kiriman jalurku'), 'icon' => 'clipboard-list'],
+            ['href' => route('certificates.index'), 'label' => __('Sertifikat pendakian'), 'icon' => 'flag'],
             ['href' => route('profiles.show', $navUser->id), 'label' => __('Profil linimasa'), 'icon' => 'user'],
             ['href' => route('account.saved'), 'label' => __('Kiriman disimpan'), 'icon' => 'bookmark'],
             ['href' => route('user.history'), 'label' => __('Riwayat Pencarian'), 'icon' => 'clock'],
@@ -243,11 +247,11 @@
                     @foreach($navLinks as $link)
                     <a href="{{ $link['href'] }}"
                        @if($link['active']) aria-current="page" @endif
-                       class="relative px-2.5 xl:px-3.5 h-11 rounded-lg text-[15px] font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-2
+                       class="relative px-2.5 h-11 rounded-lg text-[15px] font-semibold whitespace-nowrap transition-colors items-center gap-2
+                              {{ empty($link['wide']) ? 'inline-flex' : 'hidden xl:inline-flex' }}
                               {{ $link['active'] ? 'text-rs-z9' : 'text-rs-muted hover:text-rs-z9 hover:bg-rs-paper' }}">
-                        <x-icon :name="$link['icon']" class="w-4 h-4 hidden xl:block" />
                         <span>{{ $link['label'] }}</span>
-                        @if($link['active'])<span class="absolute left-2.5 right-2.5 xl:left-3.5 xl:right-3.5 -bottom-[11px] h-[3px] rounded-sm bg-rs-z7" aria-hidden="true"></span>@endif
+                        @if($link['active'])<span class="absolute left-2.5 right-2.5 -bottom-[11px] h-[3px] rounded-sm bg-rs-z7" aria-hidden="true"></span>@endif
                     </a>
                     @endforeach
 
@@ -300,7 +304,7 @@
                                 class="flex items-center gap-2 pl-1 pr-2.5 h-11 rounded-lg border border-rs-line bg-white hover:border-rs-z7 transition-colors">
                             <span class="w-8 h-8 rounded-md bg-rs-z7 text-white text-sm font-bold flex items-center justify-center">{{ $navInitial }}</span>
                             {{-- Between lg and xl the row also holds Linimasa: the initial alone, the name from xl. --}}
-                            <span class="hidden xl:inline text-sm font-semibold text-rs-ink max-w-[9rem] truncate" title="{{ $navUser->name }}">{{ $navShortName }}</span>
+                            <span class="hidden xl:inline text-sm font-semibold text-rs-ink max-w-[6rem] truncate" title="{{ $navUser->name }}">{{ $navShortName }}</span>
                             <span class="sr-only xl:hidden">{{ $navUser->name }}</span>
                             <x-icon name="chevron-down" class="w-3.5 h-3.5 text-rs-muted transition-transform" x-bind:class="{ 'rotate-180': open }" />
                         </button>
