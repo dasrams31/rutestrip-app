@@ -1,89 +1,193 @@
 @extends('layouts.app')
 
-{{-- One page that names every RuteStrip service and sends the visitor to the right site.
-     Lives on HUB_HOST (rutestrip.com) when set, otherwise at /layanan (HubController). --}}
-@section('title', __('Semua layanan RuteStrip'))
-@section('meta_description', __('RuteStrip dalam satu halaman: cari jalur pendakian gunung di Jawa, bandingkan jalur per gunung, aplikasi Android untuk rekam jejak dan peta offline, AI Chat, dan sertifikat pendakian.'))
+{{-- RuteStrip Portal: one page that names every RuteStrip service and sends the visitor to
+     the right site. Lives on HUB_HOST (rutestrip.com) when set, otherwise at /layanan
+     (HubController). The services are laid out along a hike: before, on the trail, after. --}}
+@section('title', __('RuteStrip Portal: semua layanan RuteStrip'))
+@section('meta_description', __('RuteStrip Portal: pintu ke semua layanan RuteStrip. Cari jalur pendakian gunung di Jawa, bandingkan jalur per gunung, aplikasi Android untuk rekam jejak dan peta offline, AI Chat, dan sertifikat pendakian.'))
 
 @section('content')
 @include('partials.rs-kit')
 @php
     $isEn = app()->getLocale() === 'en';
     $num = fn ($v) => number_format((float) $v, 0, $isEn ? '.' : ',', $isEn ? ',' : '.');
+    // The signpost in the hero: one plank per service, in the order of a hike.
+    $planks = [
+        ['search', __('Cari jalur'), 'rutestrip.ai.id'],
+        ['mountains', __('Jalur per gunung'), 'rutestrip.ai.id/gunung'],
+        ['chat', __('AI Chat'), 'chat.rutestrip.ai.id'],
+        ['app', __('Aplikasi Android'), 'app.rutestrip.ai.id'],
+        ['certificate', __('Sertifikat'), 'certificate.rutestrip.ai.id'],
+    ];
 @endphp
+<style>
+    /* Signpost planks: a notch on the right, like a trail sign pointing the way. */
+    .rs-plank { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
+    /* The trail: a dashed line down the page with a marker at each stage. */
+    .rs-trail { border-left: 2px dashed rgb(4 120 87 / .45); }
+    .rs-trail-mark { position: absolute; left: -11px; top: .2rem; width: 20px; height: 20px; border-radius: 9999px; background: #FCD34D; border: 3px solid #053b30; }
+</style>
 <script type="application/ld+json">{!! json_encode([
     '@context' => 'https://schema.org',
     '@type' => 'ItemList',
-    'name' => __('Semua layanan RuteStrip'),
+    'name' => 'RuteStrip Portal',
     'itemListElement' => collect($links)->values()->map(fn ($url, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => $url])->all(),
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 <div class="rs-app">
     {{-- ================= HERO ================= --}}
-    <section class="rs-on-dark bg-rs-z9 text-white" aria-labelledby="hub-title">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-            <p class="text-sm sm:text-base font-semibold text-[#a7f3d0]">RuteStrip</p>
-            <h1 id="hub-title" class="rs-display mt-2 uppercase text-[clamp(2.5rem,9vw,4.75rem)] leading-[0.92] [text-wrap:balance] max-w-4xl">{{ __('Rencanakan pendakian gunung di Jawa dari satu tempat.') }}</h1>
-            <p class="mt-5 max-w-2xl text-lg text-[#d1fae5] leading-relaxed">{{ __('RuteStrip punya situs pencarian jalur, aplikasi Android, AI Chat, dan sertifikat pendakian. Halaman ini menunjukkan mana yang kamu butuhkan dan membawamu ke sana.') }}</p>
-            <div class="mt-8 flex flex-col sm:flex-row gap-3">
-                <a href="{{ $links['search'] }}" class="rs-sign w-full sm:w-auto">{{ __('Cari jalur pendakian') }}</a>
-                <a href="#layanan" class="rs-btn-ghost w-full sm:w-auto">{{ __('Lihat semua layanan') }}</a>
+    <section class="rs-on-dark relative overflow-hidden bg-rs-z9 text-white -mt-4" aria-labelledby="hub-title">
+        @include('partials.rs-contours', ['seed' => 23, 'tone' => 'dark', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[930, 150, 14], [250, 430, 9], [1180, 420, 6]]])
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 sm:pt-20 sm:pb-14 grid lg:grid-cols-12 gap-x-12 gap-y-10 items-center">
+            <div class="lg:col-span-7 min-w-0">
+                <p class="inline-flex items-center gap-2 rounded bg-rs-sun px-2.5 py-1 text-sm font-bold text-rs-z9">RuteStrip Portal</p>
+                <h1 id="hub-title" class="rs-display mt-4 uppercase text-[clamp(2.6rem,9.5vw,5.25rem)] leading-[0.9] [text-wrap:balance]">{{ __('Rencanakan pendakian gunung di Jawa dari satu tempat.') }}</h1>
+                <p class="mt-5 max-w-xl text-lg text-[#d1fae5] leading-relaxed">{{ __('RuteStrip punya situs pencarian jalur, aplikasi Android, AI Chat, dan sertifikat pendakian. Portal ini menunjukkan mana yang kamu butuhkan dan membawamu ke sana.') }}</p>
+                <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                    <a href="{{ $links['search'] }}" class="rs-sign w-full sm:w-auto">{{ __('Cari jalur pendakian') }}</a>
+                    <a href="#perjalanan" class="rs-btn-ghost w-full sm:w-auto">{{ __('Lihat semua layanan') }}</a>
+                </div>
             </div>
+
+            {{-- Signpost: every service as a plank, pointing to its site. --}}
+            <nav class="lg:col-span-5 min-w-0" aria-label="{{ __('Layanan RuteStrip') }}">
+                <ul class="space-y-2.5 lg:pl-6 lg:border-l-4 lg:border-[#a7f3d0]/40">
+                    @foreach($planks as [$key, $name, $host])
+                    <li>
+                        <a href="{{ $links[$key] }}" class="rs-plank group flex items-center justify-between gap-3 min-h-[56px] pl-4 pr-8 py-2 {{ $loop->first ? 'bg-rs-sun text-rs-z9 hover:bg-[#fde68a]' : 'bg-white/10 text-white hover:bg-white/20' }} transition-colors">
+                            <span class="rs-display uppercase text-2xl leading-none">{{ $name }}</span>
+                            <span class="rs-num text-sm font-semibold {{ $loop->first ? 'text-rs-z9' : 'text-[#a7f3d0]' }} [overflow-wrap:anywhere] text-right">{{ $host }}</span>
+                        </a>
+                    </li>
+                    @endforeach
+                </ul>
+            </nav>
+        </div>
+
+        {{-- The numbers, read off like spot heights on a map. --}}
+        <div class="relative border-t border-white/15">
+            <dl class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-3 gap-4">
+                @foreach([
+                    [$num($routeCount), __('jalur pendakian')],
+                    [$num($mountainCount), __('gunung dan bukit')],
+                    [$num($provinceCount), __('provinsi')],
+                ] as [$value, $label])
+                <div class="min-w-0">
+                    <dd class="rs-display rs-num text-4xl sm:text-6xl leading-none text-rs-sun">{{ $value }}</dd>
+                    <dt class="mt-1 text-sm sm:text-base font-semibold text-[#d1fae5]">{{ $label }}</dt>
+                </div>
+                @endforeach
+            </dl>
         </div>
     </section>
 
-    {{-- ================= SERVICES ================= --}}
-    <section id="layanan" class="scroll-mt-20" aria-labelledby="services-title">
+    {{-- ================= THE HIKE, STAGE BY STAGE ================= --}}
+    <section id="perjalanan" class="scroll-mt-20" aria-labelledby="journey-title">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-            <h2 id="services-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9">{{ __('Layanan RuteStrip') }}</h2>
-
-            {{-- The main one, wide: search and its numbers. --}}
-            <article class="mt-8 rs-card overflow-hidden lg:grid lg:grid-cols-12" aria-labelledby="svc-search">
-                <div class="lg:col-span-7 p-5 sm:p-8 min-w-0">
-                    <p class="text-sm font-semibold text-rs-z7">rutestrip.ai.id</p>
-                    <h3 id="svc-search" class="rs-display uppercase text-3xl sm:text-4xl leading-none text-rs-z9 mt-1">{{ __('Cari jalur pendakian') }}</h3>
-                    <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Tulis yang kamu cari dengan kalimat biasa, misalnya "gunung untuk pemula dekat Semarang yang bisa sehari pulang". RuteStrip mencocokkannya dengan jalur yang ada, lalu menampilkan jarak, total tanjakan, perkiraan waktu, tingkat kesulitan, dan petanya.') }}</p>
-                    <ul class="mt-4 space-y-2 text-rs-ink">
-                        <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Angka tiap jalur dihitung dari file GPX, bukan perkiraan kasar.') }}</span></li>
-                        <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Cuaca terkini dan laporan kondisi jalur dari pendaki di halaman jalur.') }}</span></li>
-                        <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Bisa dipakai tanpa akun. Akun hanya perlu untuk ulasan, laporan, dan unggah GPX.') }}</span></li>
-                    </ul>
-                    <a href="{{ $links['search'] }}" class="rs-btn mt-6 w-full sm:w-auto">{{ __('Buka pencarian jalur') }}</a>
-                </div>
-                <dl class="lg:col-span-5 bg-rs-mist p-5 sm:p-8 grid grid-cols-2 lg:grid-cols-1 gap-6 content-center">
-                    <div>
-                        <dd class="rs-display rs-num text-6xl text-rs-z9 leading-none">{{ $num($routeCount) }}</dd>
-                        <dt class="mt-1 text-rs-ink font-semibold">{{ __('jalur pendakian di Pulau Jawa') }}</dt>
-                    </div>
-                    <div>
-                        <dd class="rs-display rs-num text-6xl text-rs-z9 leading-none">{{ $num($mountainCount) }}</dd>
-                        <dt class="mt-1 text-rs-ink font-semibold">{{ __('gunung dan bukit') }}</dt>
-                    </div>
-                </dl>
-            </article>
-
-            <div class="mt-6 grid md:grid-cols-2 gap-6">
-                @foreach([
-                    ['mountains', 'mountain', 'rutestrip.ai.id/gunung', __('Bandingkan jalur per gunung'),
-                        __('Satu halaman untuk tiap gunung. Semua jalurnya berdampingan, diurutkan dari yang paling ringan, lengkap dengan gunung terdekat.'),
-                        __('Lihat daftar gunung')],
-                    ['app', 'map', 'app.rutestrip.ai.id', __('Aplikasi Android'),
-                        __('Untuk di jalur: rekam jejak perjalanan, peta offline, mode rombongan tanpa sinyal, dan tombol SOS.'),
-                        __('Lihat aplikasi Android')],
-                    ['chat', 'chat', 'chat.rutestrip.ai.id', __('AI Chat'),
-                        __('Tanya soal jalur dengan bahasa sehari-hari dan dapat jawaban dari data jalur RuteStrip. Cocok kalau kamu belum tahu mau mulai dari mana.'),
-                        __('Tanya AI Chat')],
-                    ['certificate', 'shield-check', 'certificate.rutestrip.ai.id', __('Sertifikat pendakian'),
-                        __('Kirim satu foto dirimu di gunung. Setelah admin meninjau, sertifikat terbit dengan kode yang bisa dicek siapa pun, plus badge dan gelar di profilmu.'),
-                        __('Ajukan sertifikat')],
-                ] as [$key, $icon, $host, $name, $desc, $cta])
-                <article class="rs-card p-5 sm:p-6 flex flex-col min-w-0" aria-labelledby="svc-{{ $key }}">
-                    <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7 [overflow-wrap:anywhere]"><x-icon :name="$icon" class="w-5 h-5 shrink-0" />{{ $host }}</p>
-                    <h3 id="svc-{{ $key }}" class="rs-display uppercase text-2xl sm:text-3xl leading-none text-rs-z9 mt-2">{{ $name }}</h3>
-                    <p class="mt-3 text-rs-ink leading-relaxed">{{ $desc }}</p>
-                    <a href="{{ $links[$key] }}" class="mt-auto pt-4 inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ $cta }}</a>
-                </article>
-                @endforeach
+            <div class="max-w-3xl">
+                <h2 id="journey-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.5rem)] leading-[0.95] text-rs-z9 [text-wrap:balance]">{{ __('Dari rencana sampai turun gunung.') }}</h2>
+                <p class="mt-4 text-lg text-rs-ink leading-relaxed">{{ __('Tiap layanan RuteStrip dipakai di tahap pendakian yang berbeda. Ikuti jalurnya dari atas ke bawah.') }}</p>
             </div>
+
+            <ol class="mt-10 ml-2.5 sm:ml-3">
+                {{-- ---------- Stage 1 ---------- --}}
+                <li class="rs-trail relative pl-6 sm:pl-10 pb-14">
+                    <span class="rs-trail-mark" aria-hidden="true"></span>
+                    <p class="rs-display uppercase text-2xl leading-none text-rs-z7"><span class="rs-num">01</span> · {{ __('Sebelum berangkat') }}</p>
+
+                    <article class="mt-5 rs-card overflow-hidden lg:grid lg:grid-cols-12" aria-labelledby="svc-search">
+                        <div class="lg:col-span-7 p-5 sm:p-8 min-w-0">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7"><x-icon name="search" class="w-5 h-5 shrink-0" />rutestrip.ai.id</p>
+                            <h3 id="svc-search" class="rs-display uppercase text-3xl sm:text-5xl leading-none text-rs-z9 mt-2">{{ __('Cari jalur pendakian') }}</h3>
+                            <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Tulis yang kamu cari dengan kalimat biasa. RuteStrip mencocokkannya dengan jalur yang ada, lalu menampilkan jarak, total tanjakan, perkiraan waktu, tingkat kesulitan, dan petanya.') }}</p>
+                            <ul class="mt-4 space-y-2 text-rs-ink">
+                                <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Angka tiap jalur dihitung dari file GPX, bukan perkiraan kasar.') }}</span></li>
+                                <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Cuaca terkini dan laporan kondisi jalur dari pendaki di halaman jalur.') }}</span></li>
+                                <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Bisa dipakai tanpa akun. Akun hanya perlu untuk ulasan, laporan, dan unggah GPX.') }}</span></li>
+                            </ul>
+                            <a href="{{ $links['search'] }}" class="rs-btn mt-6 w-full sm:w-auto">{{ __('Buka pencarian jalur') }}</a>
+                        </div>
+                        {{-- What a search looks like: the visitor's own words, on map paper. --}}
+                        <div class="lg:col-span-5 relative overflow-hidden bg-[#ecfdf5] p-5 sm:p-8 flex flex-col justify-center gap-3 border-t lg:border-t-0 lg:border-l border-rs-line">
+                            @include('partials.rs-contours', ['seed' => 4, 'tone' => 'light', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[1000, 220, 11]]])
+                            <p class="relative text-sm font-semibold text-rs-z9">{{ __('Contoh yang bisa kamu tulis') }}</p>
+                            @foreach([
+                                __('gunung untuk pemula dekat Semarang yang bisa sehari pulang'),
+                                __('jalur landai dengan pemandangan sabana'),
+                                __('pendakian dua hari di Jawa Timur di atas 3.000 mdpl'),
+                            ] as $example)
+                            <p class="relative rounded-lg bg-white border-2 border-rs-z9/15 px-4 py-3 font-semibold text-rs-ink leading-snug">{{ $example }}</p>
+                            @endforeach
+                        </div>
+                    </article>
+
+                    <div class="mt-5 grid md:grid-cols-2 gap-5">
+                        @foreach([
+                            ['mountains', 'mountain', 'rutestrip.ai.id/gunung', __('Bandingkan jalur per gunung'),
+                                __('Satu halaman untuk tiap gunung. Semua jalurnya berdampingan, diurutkan dari yang paling ringan, lengkap dengan gunung terdekat.'),
+                                __('Lihat daftar gunung')],
+                            ['chat', 'chat', 'chat.rutestrip.ai.id', __('AI Chat'),
+                                __('Tanya soal jalur dengan bahasa sehari-hari dan dapat jawaban dari data jalur RuteStrip. Cocok kalau kamu belum tahu mau mulai dari mana.'),
+                                __('Tanya AI Chat')],
+                        ] as [$key, $icon, $host, $name, $desc, $cta])
+                        <article class="rs-card p-5 sm:p-6 flex flex-col min-w-0 border-t-4 border-t-rs-z7" aria-labelledby="svc-{{ $key }}">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7 [overflow-wrap:anywhere]"><x-icon :name="$icon" class="w-5 h-5 shrink-0" />{{ $host }}</p>
+                            <h3 id="svc-{{ $key }}" class="rs-display uppercase text-2xl sm:text-3xl leading-none text-rs-z9 mt-2">{{ $name }}</h3>
+                            <p class="mt-3 text-rs-ink leading-relaxed">{{ $desc }}</p>
+                            <a href="{{ $links[$key] }}" class="mt-auto pt-4 inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ $cta }}</a>
+                        </article>
+                        @endforeach
+                    </div>
+                </li>
+
+                {{-- ---------- Stage 2 ---------- --}}
+                <li class="rs-trail relative pl-6 sm:pl-10 pb-14">
+                    <span class="rs-trail-mark" aria-hidden="true"></span>
+                    <p class="rs-display uppercase text-2xl leading-none text-rs-z7"><span class="rs-num">02</span> · {{ __('Di jalur') }}</p>
+
+                    <article class="rs-on-dark mt-5 relative overflow-hidden rounded-xl bg-rs-z9 text-white p-5 sm:p-8" aria-labelledby="svc-app">
+                        @include('partials.rs-contours', ['seed' => 15, 'tone' => 'dark', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[1040, 200, 12]]])
+                        <div class="relative grid lg:grid-cols-12 gap-x-10 gap-y-6 items-center">
+                            <div class="lg:col-span-6 min-w-0">
+                                <p class="flex items-center gap-2 text-sm font-semibold text-[#a7f3d0]"><x-icon name="map" class="w-5 h-5 shrink-0" />app.rutestrip.ai.id</p>
+                                <h3 id="svc-app" class="rs-display uppercase text-3xl sm:text-5xl leading-none mt-2">{{ __('Aplikasi Android') }}</h3>
+                                <p class="mt-3 text-[#d1fae5] leading-relaxed">{{ __('Sinyal sering hilang begitu masuk hutan. Aplikasinya dibuat untuk keadaan itu: pasang dan unduh petanya sebelum berangkat.') }}</p>
+                                <a href="{{ $links['app'] }}" class="rs-sign mt-6 w-full sm:w-auto">{{ __('Lihat aplikasi Android') }}</a>
+                            </div>
+                            <ul class="lg:col-span-6 min-w-0 grid grid-cols-2 gap-3">
+                                @foreach([
+                                    [__('Rekam jejak'), __('GPS terus mencatat walau layar HP mati.')],
+                                    [__('Peta offline'), __('Buka lagi jalurnya di gunung, tanpa sinyal.')],
+                                    [__('Mode rombongan'), __('Kirim pesan ke teman serombongan lewat Bluetooth dan Wi-Fi.')],
+                                    [__('Putar ulang 3D'), __('Setelah turun, lihat jejakmu bergerak di atas medan 3D.')],
+                                ] as [$feature, $what])
+                                <li class="rounded-lg bg-white/10 border border-white/20 p-3 sm:p-4 min-w-0">
+                                    <p class="rs-display uppercase text-xl leading-none text-rs-sun">{{ $feature }}</p>
+                                    <p class="mt-1.5 text-sm text-[#d1fae5] leading-snug">{{ $what }}</p>
+                                </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </article>
+                </li>
+
+                {{-- ---------- Stage 3 ---------- --}}
+                <li class="relative pl-6 sm:pl-10">
+                    <span class="rs-trail-mark" aria-hidden="true"></span>
+                    <p class="rs-display uppercase text-2xl leading-none text-rs-z7"><span class="rs-num">03</span> · {{ __('Setelah turun') }}</p>
+
+                    <article class="mt-5 rs-card p-5 sm:p-8 grid lg:grid-cols-12 gap-x-10 gap-y-8 items-center" aria-labelledby="svc-certificate">
+                        <div class="lg:col-span-6 min-w-0">
+                            <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7 [overflow-wrap:anywhere]"><x-icon name="shield-check" class="w-5 h-5 shrink-0" />certificate.rutestrip.ai.id</p>
+                            <h3 id="svc-certificate" class="rs-display uppercase text-3xl sm:text-5xl leading-none text-rs-z9 mt-2">{{ __('Sertifikat pendakian') }}</h3>
+                            <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Kirim satu foto dirimu di gunung. Setelah admin meninjau, sertifikat terbit dengan kode yang bisa dicek siapa pun, plus badge dan gelar di profilmu.') }}</p>
+                            <a href="{{ $links['certificate'] }}" class="rs-btn mt-6 w-full sm:w-auto">{{ __('Ajukan sertifikat') }}</a>
+                        </div>
+                        <div class="lg:col-span-6 min-w-0 max-w-md lg:max-w-none">
+                            @include('certificates._sample', ['tilt' => 'lg:-rotate-1', 'captionClass' => 'text-rs-muted'])
+                        </div>
+                    </article>
+                </li>
+            </ol>
         </div>
     </section>
 
@@ -113,8 +217,9 @@
     </section>
 
     {{-- ================= ABOUT ================= --}}
-    <section aria-labelledby="about-title">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+    <section class="relative overflow-hidden" aria-labelledby="about-title">
+        @include('partials.rs-contours', ['seed' => 31, 'tone' => 'light', 'class' => 'absolute inset-0 w-full h-full pointer-events-none', 'peaks' => [[1060, 230, 10]]])
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
             <h2 id="about-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9">{{ __('Tentang RuteStrip') }}</h2>
             <p class="mt-4 text-rs-ink leading-relaxed max-w-3xl">{{ __('RuteStrip berawal dari penelitian tentang pencarian jalur pendakian dengan bahasa sehari-hari. Cara kerjanya ditulis dalam artikel jurnal, dan perhitungannya bisa dijalankan ulang lewat notebook yang terbuka.') }}</p>
             <ul class="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-1">

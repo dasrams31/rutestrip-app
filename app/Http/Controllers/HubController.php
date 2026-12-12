@@ -6,7 +6,7 @@ use App\Models\HikingRoute;
 use App\Services\MountainService;
 
 /**
- * The page that lists every RuteStrip service and links to each site. On HUB_HOST
+ * RuteStrip Portal: the page that lists every RuteStrip service and links to each site. On HUB_HOST
  * (rutestrip.com) it is that domain's only page, so every link is absolute.
  */
 class HubController extends Controller
@@ -18,6 +18,7 @@ class HubController extends Controller
         return view('hub', [
             'routeCount'    => HikingRoute::count(),
             'mountainCount' => $mountains->all()->count(),
+            'provinceCount' => $mountains->all()->pluck('provinces')->flatten()->unique()->count(),
             'links'         => [
                 'search'      => $main . '/',
                 'mountains'   => $main . '/gunung',

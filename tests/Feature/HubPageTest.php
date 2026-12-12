@@ -19,7 +19,7 @@ class HubPageTest extends TestCase
         Cache::flush();
 
         $this->get('/layanan')->assertOk()
-            ->assertSee('Layanan RuteStrip')->assertSee('Aplikasi Android')->assertSee('AI Chat')->assertSee('Sertifikat pendakian')
+            ->assertSee('RuteStrip Portal')->assertSee('Sebelum berangkat')->assertSee('Di jalur')->assertSee('Setelah turun')->assertSee('Aplikasi Android')->assertSee('AI Chat')->assertSee('Sertifikat pendakian')
             ->assertSee('https://app.rutestrip.ai.id/', false)->assertSee(route('certificates.index'), false)
             ->assertSee('index, follow', false);
         $this->get('/sitemap.xml')->assertOk()->assertSee(route('hub'));
@@ -33,14 +33,14 @@ class HubPageTest extends TestCase
         $this->app['router']->getRoutes()->refreshNameLookups();
         Cache::flush();
 
-        $this->get('http://hub.test/')->assertOk()->assertSee('Layanan RuteStrip')->assertSee('<link rel="canonical" href="http://hub.test">', false);
+        $this->get('http://hub.test/')->assertOk()->assertSee('id="hub-title"', false)->assertSee('<link rel="canonical" href="http://hub.test">', false);
         $this->get('http://www.hub.test/')->assertRedirect('https://hub.test/');
         $this->get('http://hub.test/routes')->assertRedirect('http://localhost/routes');
         $this->get('http://hub.test/robots.txt')->assertOk()->assertSee('Sitemap: http://hub.test/sitemap.xml')->assertDontSee('/admin');
         $this->get('http://hub.test/sitemap.xml')->assertOk()->assertSee('<loc>http://hub.test</loc>', false)->assertDontSee('/routes');
 
         // The main site keeps its home page and sends /layanan to the domain.
-        $this->get('http://localhost/')->assertOk()->assertDontSee('Layanan RuteStrip');
+        $this->get('http://localhost/')->assertOk()->assertDontSee('id="hub-title"', false);
         $this->get('http://localhost/layanan')->assertRedirect('https://hub.test');
     }
 }
