@@ -193,6 +193,16 @@ class SocialApiController extends Controller
         return $user ? response()->json($this->present->profile($user, $request->user())) : $this->notFound(__('Pengguna tidak ditemukan.'));
     }
 
+    /** GET /users/{id}/badges: hiker title, mountain badges and badges, as on the website profile. */
+    public function badges(string $id, \App\Services\BadgeService $badges): JsonResponse
+    {
+        $user = $this->findUser($id);
+
+        return $user
+            ? response()->json($badges->forUser($user), 200, [], JSON_UNESCAPED_UNICODE)
+            : $this->notFound(__('Pengguna tidak ditemukan.'));
+    }
+
     /** GET /users/{id}/posts?cursor= */
     public function userPosts(Request $request, string $id): JsonResponse
     {

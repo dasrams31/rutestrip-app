@@ -7,6 +7,7 @@ use App\Models\GpxVersion;
 use App\Models\HikingRoute;
 use App\Models\Rating;
 use App\Models\SearchHistory;
+use App\Models\TrailReport;
 use App\Models\User;
 use App\Services\SsoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,6 +83,55 @@ class MobileApiAccountTest extends TestCase
 
         // A second review updates the rating instead of adding one.
         $this->withToken($token)->postJson("/api/v1/routes/{$route->id}/reviews", ['rating' => 4])->assertJsonPath('review_count', 2);
+    }
+
+    public function test_trail_reports_show_only_approved_ones_and_a_new_one_waits_for_review(): void
+    {
+        $route = $this->route();
+        $sari = User::factory()->create(['name' => 'Sari']);
+        TrailReport::create(['user_id' => $sari->id, 'hiking_route_id' => $route->id, 'hiked_on' => now()->subDays(3)->toDateString(),
+            'state' => 'caution', 'water' => 'dry', 'note' => 'Pohon tumbang setelah pos 2, sumber air kering.', 'status' => TrailReport::APPROVED]);
+        TrailReport::create(['user_id' => $sari->id, 'hiking_route_id' => $route->id, 'hiked_on' => now()->subDays(90)->toDateString(),
+            'state' => 'open', 'note' => 'Laporan lama yang sudah tidak ditampilkan.', 'status' => TrailReport::APPROVED]);
+
+        $url = "/api/v1/routes/{$route->id}/trail-reports";
+        $this->getJson($url)->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('fresh_days', 60)
+            ->assertJsonPath('my_pending', false)
+            ->assertJsonPath('data.0.name', 'Sari')
+            ->assertJsonPath('data.0.state', 'caution')
+            ->assertJsonPath('data.0.state_label', 'Perlu hati-hati')
+            ->assertJsonPath('data.0.water_label', 'Sumber air kering');
+
+        $report = ['hiked_on' => now()->subDay()->toDateString(), 'state' => 'open', 'water' => 'available', 'note' => 'Jalur kering dan jelas sampai puncak.'];
+        $this->postJson($url, $report)->assertStatus(401);
+
+        $token = $this->token($this->user());
+        $this->withToken($token)->postJson($url, ['note' => 'pendek'] + $report)->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->withToken($token)->postJson($url, ['hiked_on' => now()->subDays(61)->toDateString()] + $report)->assertStatus(422);
+
+        // Filed, but not public until an admin approves it.
+        $this->withToken($token)->postJson($url, $report)->assertStatus(201)->assertJsonCount(1, 'data')->assertJsonPath('my_pending', true);
+        $this->withToken($token)->postJson($url, $report)->assertStatus(422)->assertJsonPath('message', 'Laporanmu untuk jalur ini masih menunggu tinjauan.');
+        $this->assertSame(1, TrailReport::where('status', TrailReport::PENDING)->count());
+    }
+
+    public function test_badges_of_a_hiker_come_with_the_title(): void
+    {
+        $user = $this->user();
+        $token = $this->token($user);
+
+        $this->getJson("/api/v1/users/{$user->id}/badges")->assertStatus(401);
+        $this->withToken($token)->getJson('/api/v1/users/999999/badges')->assertStatus(404);
+        $this->withToken($token)->getJson("/api/v1/users/{$user->id}/badges")->assertOk()
+            ->assertJsonPath('title.level', 0)
+            ->assertJsonPath('title.of', 5)
+            ->assertJsonPath('title.next.name', 'Pemula')
+            ->assertJsonPath('stats.certificates', 0)
+            ->assertJsonPath('mountains', [])
+            ->assertJsonPath('badges.0.key', 'first')
+            ->assertJsonPath('badges.0.earned', false);
     }
 
     public function test_route_detail_has_practical_info_and_rating(): void

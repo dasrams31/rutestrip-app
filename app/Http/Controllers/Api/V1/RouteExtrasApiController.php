@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\HikingRoute;
 use App\Models\Rating;
+use App\Models\TrailReport;
 use App\Services\ActivityLogger;
 use App\Services\RouteApiPresenter;
 use App\Services\RouteConditionsService;
@@ -58,6 +59,45 @@ class RouteExtrasApiController extends Controller
         ]);
 
         return $this->reviews($request, $route)->setStatusCode(201);
+    }
+
+    /**
+     * GET /api/v1/routes/{id}/trail-reports: the recent approved condition reports, newest hike first.
+     * With a token, my_pending says the viewer's own report still waits for an admin.
+     */
+    public function trailReports(Request $request, HikingRoute $route): JsonResponse
+    {
+        $reports = TrailReport::current()->with('user:id,name')->where('hiking_route_id', $route->id)
+            ->orderByDesc('hiked_on')->orderByDesc('id')->limit(5)->get();
+        $user = $request->user() ?? $this->sso->user($request->bearerToken());
+
+        return response()->json([
+            'fresh_days' => TrailReport::FRESH_DAYS,
+            'my_pending' => $user !== null && TrailReport::where('hiking_route_id', $route->id)
+                ->where('user_id', $user->id)->where('status', TrailReport::PENDING)->exists(),
+            'data'       => $reports->map(fn(TrailReport $r) => [
+                'id'          => (int) $r->id,
+                'name'        => $r->user?->name ?? __('Pendaki'),
+                'hiked_on'    => $r->hiked_on->toDateString(),
+                'state'       => $r->state,
+                'state_label' => $r->stateLabel(),
+                'water'       => $r->water,
+                'water_label' => $r->waterLabel(),
+                'note'        => $r->note,
+            ])->values(),
+        ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** POST /api/v1/routes/{id}/trail-reports {hiked_on, state, water?, note}: same rules as the website form. */
+    public function storeTrailReport(Request $request, HikingRoute $route): JsonResponse
+    {
+        $data = $request->validate(TrailReport::rules(), TrailReport::messages());
+
+        if (! TrailReport::file($request->user()->id, $route->id, $data)) {
+            return response()->json(['message' => __('Laporanmu untuk jalur ini masih menunggu tinjauan.')], 422);
+        }
+
+        return $this->trailReports($request, $route)->setStatusCode(201);
     }
 
     /** GET /api/v1/routes/{id}/conditions: basecamp/summit, location, weather and safety notes (cached server side). */
