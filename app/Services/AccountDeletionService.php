@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Storage;
  *
  * Gone with the user row (foreign keys cascade): likes, search history, reviews
  * and ratings, community messages, Linimasa posts, comments, likes, saves and
- * follows, live location links. Deleted here because nothing cascades to them:
- * post photo files, the AI Chat history (kept by webchat-api under "u:<id>"),
+ * follows, live location links, hike certificates. Deleted here because nothing
+ * cascades to them: post and certificate photo files, the AI Chat history (kept by webchat-api under "u:<id>"),
  * database sessions, password reset tokens and the account's own activity log.
  * Kept: uploaded routes and GPX versions, with the uploader set to null.
  */
@@ -29,7 +29,8 @@ class AccountDeletionService
         // While the account still exists: the chat API confirms the token with Laravel.
         $chatCleared = $this->clearChatHistory($user);
 
-        $photos = DB::table('posts')->where('user_id', $user->getKey())->whereNotNull('photo_path')->pluck('photo_path');
+        $photos = DB::table('posts')->where('user_id', $user->getKey())->whereNotNull('photo_path')->pluck('photo_path')
+            ->merge(DB::table('certificates')->where('user_id', $user->getKey())->pluck('photo_path'));
 
         DB::transaction(function () use ($user) {
             if (Schema::hasTable('sessions')) {

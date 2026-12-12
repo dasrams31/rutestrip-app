@@ -18,6 +18,7 @@
             __('Ulasan dan rating jalur. Namamu tampil di samping ulasan.'),
             __('Pesan di Obrolan Pendaki. Semua yang sedang masuk bisa membacanya.'),
             __('Kiriman linimasa: tulisan, foto, rekaman jejak beserta jarak dan waktunya, titik lokasi yang kamu tandai, komentar, suka, simpanan, dan siapa yang kamu ikuti. Kiriman dan profil linimasa bisa dibuka lewat tautan.'),
+            __('Pengajuan sertifikat pendakian: nama yang ditulis di sertifikat, jalur, tanggal, dan foto dirimu di gunung. Lokasi dan waktu pengambilan dibaca dari foto untuk membantu admin meninjau, lalu salinan foto yang disimpan tidak lagi memuatnya. Sertifikat yang sudah terbit bisa dibuka siapa pun yang memegang tautan atau kodenya, dan fotonya ikut tampil hanya kalau kamu mengizinkan.'),
             __('File GPX yang kamu unggah atau kirim dari aplikasi. Jalur yang sudah disetujui tampil untuk semua orang bersama nama pengunggahnya.'),
         ]],
         ['id' => 'lokasi', 'title' => __('Lokasi'), 'lead' => __('Aplikasi Android membaca GPS untuk menunjukkan posisimu di peta dan merekam pendakian. Rekaman disimpan di HP. Lokasi baru sampai ke server RuteStrip kalau kamu sendiri yang mengirimnya:'), 'items' => [

@@ -569,7 +569,7 @@ class SocialService
     }
 
     /** Checks the bytes, not the name: JPEG, PNG or WebP that GD can open. */
-    private function photoError(UploadedFile $photo): ?string
+    public function photoError(UploadedFile $photo): ?string
     {
         $invalid = __('Foto harus berupa gambar JPG, PNG, atau WebP.');
         if (! $photo->isValid()) {
@@ -591,11 +591,12 @@ class SocialService
 
     /**
      * Re-encodes to JPEG (longest side max PHOTO_MAX_PX, quality PHOTO_QUALITY) with GD,
-     * which drops EXIF (location, camera). A random name under storage/app/public/posts.
+     * which drops EXIF (location, camera). A random name under storage/app/public/{$dir}
+     * (posts, or certificates for CertificateService).
      *
      * @throws ValidationException when GD cannot decode the image
      */
-    private function storePhoto(UploadedFile $photo): string
+    public function storePhoto(UploadedFile $photo, string $dir = 'posts'): string
     {
         $previous = ini_get('memory_limit');
         @ini_set('memory_limit', '512M');
@@ -626,7 +627,7 @@ class SocialService
             $jpeg = (string) ob_get_clean();
             imagedestroy($dst);
 
-            $path = 'posts/' . Str::random(40) . '.jpg';
+            $path = $dir . '/' . Str::random(40) . '.jpg';
             Storage::disk('public')->put($path, $jpeg);
 
             return $path;

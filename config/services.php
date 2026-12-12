@@ -53,6 +53,12 @@ return [
         'email' => env('CONTACT_EMAIL'),
     ],
 
+    // Hike certificates: host of their own subdomain (certificate.rutestrip.ai.id).
+    // Empty CERTIFICATE_HOST: the pages live under /sertifikat on the main site.
+    'certificate' => [
+        'host' => env('CERTIFICATE_HOST') ?: null,
+    ],
+
     'webchat'  => [
         'url' => env('WEBCHAT_URL', 'https://chat.rutestrip.ai.id'),
     ],

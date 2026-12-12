@@ -13,6 +13,7 @@
         __('Pesan di Obrolan Pendaki.'),
         __('Kiriman linimasa beserta fotonya, komentar, suka, simpanan, dan daftar ikuti.'),
         __('Tautan berbagi lokasi beserta posisinya.'),
+        __('Sertifikat pendakian beserta fotonya. Tautan sertifikat tidak bisa dibuka lagi.'),
         __('Riwayat percakapan di RuteStrip AI Chat.'),
         __('Catatan aktivitas akunmu.'),
     ];

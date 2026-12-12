@@ -16,6 +16,8 @@ class AdminNav
             + \App\Models\PostComment::whereNotNull('reported_at')->whereHas('post')->count();
         $pending = HikingRoute::withoutGlobalScope('published')->where('review_status', HikingRoute::PENDING)->count();
 
+        $certificates = \App\Models\Certificate::where('status', \App\Models\Certificate::PENDING)->count();
+
         $tabs = [
             ['key' => 'dashboard', 'href' => route('admin.dashboard'), 'label' => __('Dataset')],
             ['key' => 'users', 'href' => route('admin.users.index'), 'label' => __('Pengguna')],
@@ -26,6 +28,8 @@ class AdminNav
                 'count_label' => __(':count laporan menunggu', ['count' => $reports])],
             ['key' => 'submissions', 'href' => route('admin.submissions'), 'label' => __('Kiriman'), 'count' => $pending,
                 'count_label' => __(':count kiriman menunggu', ['count' => $pending])],
+            ['key' => 'certificates', 'href' => route('admin.certificates'), 'label' => __('Sertifikat'), 'count' => $certificates,
+                'count_label' => __(':count pengajuan menunggu', ['count' => $certificates])],
             ['key' => 'usability', 'href' => route('admin.usability'), 'label' => __('Uji kegunaan')],
         ];
 

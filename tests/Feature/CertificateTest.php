@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Certificate;
+use App\Models\HikingRoute;
+use App\Models\User;
+use App\Services\CertificateService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Hike certificates: request with a photo, admin review, public page, deletion. */
+class CertificateTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+    }
+
+    private function route(): HikingRoute
+    {
+        return HikingRoute::create([
+            'name' => 'Mt. Merbabu via Selo', 'gpx_file_path' => 'gpx_files/test.gpx', 'distance_km' => 11.1,
+            'elevation_gain_m' => 1424, 'naismith_duration_hour' => 5.9, 'route_coordinates' => [[-7.45, 110.43, 1800], [-7.44, 110.44, 3100]],
+        ]);
+    }
+
+    private function form(HikingRoute $route, array $override = []): array
+    {
+        return $override + [
+            'hiking_route_id' => $route->id,
+            'hiker_name'      => 'Peserta  Contoh',
+            'hiked_on'        => now()->subDays(3)->toDateString(),
+            'photo'           => UploadedFile::fake()->image('puncak.jpg', 800, 600),
+            'photo_public'    => '1',
+            'statement'       => '1',
+        ];
+    }
+
+    public function test_the_page_is_public_but_a_request_needs_an_account(): void
+    {
+        $route = $this->route();
+
+        $this->get('/sertifikat')->assertOk()->assertSee(route('login'))->assertDontSee('name="photo"', false);
+        $this->post('/sertifikat', $this->form($route))->assertRedirect(route('login'));
+        $this->assertSame(0, Certificate::count());
+    }
+
+    public function test_a_request_needs_the_photo_and_the_statement(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)->get('/sertifikat')->assertOk()->assertSee('name="photo"', false)->assertSee($route->name);
+        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo' => null]))->assertSessionHasErrors('photo');
+        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['statement' => null]))->assertSessionHasErrors('statement');
+        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo' => UploadedFile::fake()->create('catatan.pdf', 20, 'application/pdf')]))->assertSessionHasErrors('photo');
+        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['hiked_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('hiked_on');
+
+        $this->assertSame(0, Certificate::count());
+    }
+
+    public function test_a_request_waits_for_the_admin_and_then_becomes_public(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($user)->post('/sertifikat', $this->form($route))->assertRedirect('/sertifikat');
+
+        $certificate = Certificate::sole();
+        $this->assertSame(Certificate::PENDING, $certificate->status);
+        $this->assertSame('Peserta Contoh', $certificate->hiker_name);
+        $this->assertSame('Mt. Merbabu via Selo', $certificate->route_name);
+        $this->assertMatchesRegularExpression('/^RS-[A-Z2-9]{8}$/', $certificate->code);
+        Storage::disk('public')->assertExists($certificate->photo_path);
+        $this->assertStringStartsWith('certificates/', $certificate->photo_path);
+
+        // Not public yet: a stranger gets 404, the owner sees the waiting page.
+        $url = '/sertifikat/c/' . $certificate->code;
+        auth()->logout();
+        $this->get($url)->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => 'user']))->get($url)->assertNotFound();
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('Menunggu ditinjau admin');
+
+        // Review is for admins only.
+        $this->actingAs($user)->post('/admin/sertifikat/' . $certificate->code . '/terbitkan')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/sertifikat')->assertOk()->assertSee($certificate->code)->assertSee('Tidak ada di foto');
+        $this->actingAs($admin)->post('/admin/sertifikat/' . $certificate->code . '/terbitkan')->assertRedirect('/admin/sertifikat');
+
+        $certificate->refresh();
+        $this->assertTrue($certificate->isApproved());
+        $this->assertSame($admin->id, $certificate->reviewed_by);
+
+        auth()->logout();
+        $this->get($url)->assertOk()->assertSee('Peserta Contoh')->assertSee($certificate->code)->assertSee($certificate->photoUrl());
+        $this->get('/sertifikat/c/RS-TIDAKADA')->assertNotFound();
+    }
+
+    public function test_a_rejection_needs_a_reason_and_stays_private(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user)->post('/sertifikat', $this->form($route, ['photo_public' => null]));
+        $certificate = Certificate::sole();
+        $this->assertFalse($certificate->photo_public);
+
+        $this->actingAs($admin)->post('/admin/sertifikat/' . $certificate->code . '/tolak')->assertSessionHasErrors('review_note');
+        $this->actingAs($admin)->post('/admin/sertifikat/' . $certificate->code . '/tolak', ['review_note' => 'Wajah tidak terlihat'])->assertRedirect('/admin/sertifikat');
+        $this->assertSame(Certificate::REJECTED, $certificate->fresh()->status);
+
+        // A decision is final: a second click changes nothing.
+        $this->actingAs($admin)->post('/admin/sertifikat/' . $certificate->code . '/terbitkan');
+        $this->assertSame(Certificate::REJECTED, $certificate->fresh()->status);
+
+        auth()->logout();
+        $this->get('/sertifikat/c/' . $certificate->code)->assertNotFound();
+        $this->actingAs($user)->get('/sertifikat')->assertOk()->assertSee('Wajah tidak terlihat');
+    }
+
+    public function test_only_the_owner_deletes_a_certificate_and_its_photo(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user)->post('/sertifikat', $this->form($route));
+        $certificate = Certificate::sole();
+
+        $this->actingAs(User::factory()->create(['role' => 'user']))->delete('/sertifikat/c/' . $certificate->code)->assertNotFound();
+        $this->assertSame(1, Certificate::count());
+
+        $this->actingAs($user)->delete('/sertifikat/c/' . $certificate->code)->assertRedirect('/sertifikat');
+        $this->assertSame(0, Certificate::count());
+        Storage::disk('public')->assertMissing($certificate->photo_path);
+    }
+
+    public function test_deleting_the_account_takes_the_certificates_along(): void
+    {
+        Http::fake();
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user', 'password' => 'rahasia-pendaki']);
+        $this->actingAs($user)->post('/sertifikat', $this->form($route));
+        $certificate = Certificate::sole();
+
+        $this->actingAs($user)->delete('/hapus-akun', ['current_password' => 'rahasia-pendaki', 'confirm' => '1'])->assertRedirect('/hapus-akun');
+
+        $this->assertSame(0, Certificate::count());
+        Storage::disk('public')->assertMissing($certificate->photo_path);
+    }
+
+    public function test_photo_place_is_compared_with_the_route(): void
+    {
+        $service = app(CertificateService::class);
+        $route = $this->route();
+
+        $this->assertSame(0.0, $service->distanceToRoute($route, -7.45, 110.43));
+        $far = $service->distanceToRoute($route, -7.80, 110.36); // Yogyakarta
+        $this->assertGreaterThan(30, $far);
+        $this->assertLessThan(50, $far);
+
+        $none = $service->exif(UploadedFile::fake()->image('tanpa-exif.jpg')->getRealPath());
+        $this->assertSame(['lat' => null, 'lng' => null, 'taken_at' => null], $none);
+    }
+}

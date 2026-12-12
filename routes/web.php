@@ -14,6 +14,26 @@ use App\Http\Controllers\UsabilityTestController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+// Hike certificates. With CERTIFICATE_HOST set (certificate.rutestrip.ai.id) they live on
+// that host and /sertifikat on the main site redirects there; without it they live under
+// /sertifikat. Kept above the home route: on the certificate host "/" must match here first.
+$certificateHost = config('services.certificate.host');
+($certificateHost ? Route::domain($certificateHost) : Route::prefix('sertifikat'))
+    ->name('certificates.')
+    ->controller(\App\Http\Controllers\CertificateController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/c/{certificate}', 'show')->name('show');
+        Route::middleware('auth')->group(function () {
+            Route::post('/', 'store')->middleware('throttle:5,1,certificate')->name('store');
+            Route::delete('/c/{certificate}', 'destroy')->name('destroy');
+        });
+    });
+if ($certificateHost) {
+    Route::redirect('/sertifikat', 'https://' . $certificateHost . '/');
+    Route::get('/sertifikat/c/{code}', fn (string $code) => redirect('https://' . $certificateHost . '/c/' . rawurlencode($code)));
+}
+
 // Home - search page (served directly so the homepage itself is indexable)
 Route::get('/', [SearchController::class, 'index'])->name('home');
 
@@ -153,6 +173,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/uji-kegunaan/export', [UsabilityTestController::class, 'export'])->name('usability.export');
     Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityController::class, 'index'])->name('activity');
     Route::get('/pengunjung', [\App\Http\Controllers\Admin\AdminVisitorController::class, 'index'])->name('visitors');
+    Route::get('/sertifikat', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'index'])->name('certificates');
+    Route::post('/sertifikat/{certificate}/terbitkan', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'approve'])->name('certificates.approve');
+    Route::post('/sertifikat/{certificate}/tolak', [\App\Http\Controllers\Admin\AdminCertificateController::class, 'reject'])->name('certificates.reject');
     Route::get('/log', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('logs');
     Route::get('/moderasi', [\App\Http\Controllers\Admin\AdminModerationController::class, 'index'])->name('moderation');
     Route::delete('/moderasi/{message}', [\App\Http\Controllers\Admin\AdminModerationController::class, 'destroy'])->whereNumber('message')->name('moderation.destroy');
