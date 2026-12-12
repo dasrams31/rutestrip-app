@@ -47,6 +47,53 @@
             </div>
         </section>
 
+        {{-- Hiking record: worked out from issued certificates (BadgeService), so it needs no editing by the hiker. --}}
+        @php
+            $hs = $hiking['stats'];
+            $isEn = app()->getLocale() === 'en';
+            $num = fn ($v) => number_format((float) $v, 0, $isEn ? '.' : ',', $isEn ? ',' : '.');
+            $earned = array_values(array_filter($hiking['badges'], fn ($b) => $b['earned']));
+        @endphp
+        <section aria-labelledby="hiking-title">
+            <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <h2 id="hiking-title" class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('Catatan pendakian') }}</h2>
+                <p class="text-sm rs-muted">{{ __('Bergabung :date', ['date' => $user->created_at?->translatedFormat('F Y')]) }}</p>
+            </div>
+
+            @if($hs['certificates'] === 0)
+            <div class="mt-4 rs-card p-6">
+                <p class="rs-muted">{{ $profile['is_me'] ? __('Kamu belum punya sertifikat pendakian. Badge muncul di sini setelah sertifikat pertamamu terbit.') : __(':name belum punya sertifikat pendakian.', ['name' => $user->name]) }}</p>
+                @if($profile['is_me'])
+                <a href="{{ route('certificates.create') }}" class="rs-btn mt-4 w-full sm:w-auto">{{ __('Ajukan sertifikat') }}</a>
+                @endif
+            </div>
+            @else
+            <dl class="mt-4 rs-card p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4">
+                <div><dt class="text-sm rs-muted">{{ __('Sertifikat') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['certificates']) }}</dd></div>
+                <div><dt class="text-sm rs-muted">{{ __('Gunung') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['mountains']) }}</dd></div>
+                @if($hs['highest_m'])
+                <div><dt class="text-sm rs-muted">{{ __('Titik tertinggi') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['highest_m']) }} <span class="text-xl">mdpl</span></dd></div>
+                @endif
+                @if($hs['climb_m'])
+                <div><dt class="text-sm rs-muted">{{ __('Total tanjakan') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['climb_m']) }} <span class="text-xl">m</span></dd></div>
+                @endif
+            </dl>
+
+            <h3 class="mt-6 font-bold text-rs-ink">{{ __('Badge') }}</h3>
+            <div class="mt-3">@include('certificates._badges', ['badges' => $profile['is_me'] ? $hiking['badges'] : $earned, 'locked' => $profile['is_me']])</div>
+
+            <h3 class="mt-6 font-bold text-rs-ink">{{ __('Gunung yang sudah didaki') }}</h3>
+            <ul class="mt-3 flex flex-wrap gap-2">
+                @foreach($hiking['mountains'] as $mountain)
+                <li class="rs-chip rs-chip-plain">{{ $mountain }}</li>
+                @endforeach
+            </ul>
+            <p class="mt-4 text-sm rs-muted leading-relaxed">{{ __('Dihitung dari sertifikat pendakian yang sudah ditinjau admin.') }}
+                @if($profile['is_me'])<a href="{{ route('certificates.create') }}" class="font-semibold text-[#047857] underline underline-offset-4">{{ __('Buka sertifikatku') }}</a>@endif
+            </p>
+            @endif
+        </section>
+
         <section aria-labelledby="posts-title">
             <h2 id="posts-title" class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('account.linimasa.posts') }}</h2>
             @if(empty($cards))

@@ -208,6 +208,7 @@ class LinimasaController extends Controller
         return view('linimasa.profile', [
             'user'    => $user,
             'profile' => $this->present->profile($user, $viewer),
+            'hiking'  => app(\App\Services\BadgeService::class)->forUser($user),
             'cards'   => $cards,
             'more'    => $more,
         ]);

@@ -179,6 +179,57 @@ class CertificateTest extends TestCase
         $this->assertSame('Kabut pagi di sabana.', $listed->quote);
     }
 
+    public function test_badges_come_from_issued_certificates_only(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $merbabu = $this->route();
+        // Like the real routes: the stored track has no elevation, the GPX file does.
+        Storage::disk('public')->put('gpx_files/b.gpx', '<gpx><trk><trkseg><trkpt lat="-7.4" lon="110.4"><ele>1900.2</ele></trkpt><trkpt lat="-7.44" lon="110.44"><ele> 3141.6 </ele></trkpt></trkseg></trk></gpx>');
+        $wekas = HikingRoute::create(['name' => 'Gunung Merbabu via Wekas', 'gpx_file_path' => 'gpx_files/b.gpx', 'distance_km' => 9, 'elevation_gain_m' => 1500,
+            'naismith_duration_hour' => 5, 'route_coordinates' => [[-7.4, 110.4], [-7.44, 110.44]]]);
+        $andong = HikingRoute::create(['name' => 'Gunung Andong via Sawit', 'gpx_file_path' => 'gpx_files/c.gpx', 'distance_km' => 3, 'elevation_gain_m' => 500,
+            'naismith_duration_hour' => 2, 'route_coordinates' => [[-7.39, 110.37, 1300], [-7.38, 110.37, 1726]]]);
+        $user = User::factory()->create(['role' => 'user']);
+        $badges = app(\App\Services\BadgeService::class);
+        $earned = fn () => collect($badges->forUser($user)['badges'])->where('earned', true)->pluck('key')->all();
+
+        // A profile without certificates is still a page to visit, with no badges.
+        $this->get('/u/' . $user->id)->assertOk()->assertSee('belum punya sertifikat pendakian');
+        $this->assertSame([], $earned());
+
+        // Waiting requests earn nothing.
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($merbabu));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($wekas));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($andong));
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($merbabu, ['hiking_route_id' => 'custom', 'mountain_name' => 'Gunung Rinjani', 'summit_elevation_m' => '8000']));
+        $this->assertSame(4, Certificate::count());
+        $this->assertSame([], $earned());
+
+        // Two routes on one mountain are one mountain; the height comes from the track.
+        Certificate::whereIn('hiking_route_id', [$merbabu->id, $wekas->id])->update(['status' => Certificate::APPROVED, 'reviewed_at' => now()]);
+        $record = $badges->forUser($user);
+        $this->assertSame(['certificates' => 2, 'mountains' => 1, 'highest_m' => 3142, 'climb_m' => 2924], $record['stats']);
+        $this->assertSame(['Gunung Merbabu'], $record['mountains']);
+        $this->assertSame(['first', 'height-2000', 'height-3000'], $earned());
+
+        // A mountain the hiker typed counts as a mountain, but its typed elevation does not.
+        Certificate::query()->update(['status' => Certificate::APPROVED, 'reviewed_at' => now()]);
+        $record = $badges->forUser($user);
+        $this->assertSame(3, $record['stats']['mountains']);
+        $this->assertSame(3142, $record['stats']['highest_m']);
+        $this->assertSame(['first', 'mountains-3', 'height-2000', 'height-3000'], $earned());
+
+        // Shown on the public profile, on the hiker's own page with what is still open, and under a certificate.
+        auth()->logout();
+        $this->get('/u/' . $user->id)->assertOk()->assertSee('Tiga gunung')->assertSee('Gunung Rinjani')->assertSee('3.142')->assertDontSee('Lima gunung');
+        $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('Tiga gunung')->assertSee('Lima gunung')->assertSee('3 dari 5 gunung');
+        $this->get('/sertifikat/c/' . Certificate::first()->code)->assertOk()->assertSee('Badge pendaki ini')->assertSee('Tiga gunung');
+
+        // Deleting a certificate takes its badge along.
+        $this->actingAs($user)->delete('/sertifikat/c/' . Certificate::where('mountain_name', 'Gunung Rinjani')->first()->code);
+        $this->assertNotContains('mountains-3', $earned());
+    }
+
     public function test_a_rejection_needs_a_reason_and_stays_private(): void
     {
         $route = $this->route();

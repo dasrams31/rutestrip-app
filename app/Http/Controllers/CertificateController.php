@@ -37,6 +37,7 @@ class CertificateController extends Controller
             'user'   => $user,
             'routes' => $user ? HikingRoute::orderBy('name')->get(['id', 'name']) : collect(),
             'mine'   => $user ? Certificate::where('user_id', $user->id)->latest('id')->get() : collect(),
+            'hiking' => $user ? app(\App\Services\BadgeService::class)->forUser($user) : null,
         ]);
     }
 
@@ -136,6 +137,9 @@ class CertificateController extends Controller
             'certificate' => $certificate,
             'route'       => $certificate->route,
             'own'         => $viewer && $viewer->id === $certificate->user_id,
+            'badges'      => $certificate->isApproved() && $certificate->user
+                ? array_values(array_filter(app(\App\Services\BadgeService::class)->forUser($certificate->user)['badges'], fn ($b) => $b['earned']))
+                : [],
         ]);
     }
 

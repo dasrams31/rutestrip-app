@@ -133,6 +133,13 @@
             @endif
         </div>
         <p class="mt-4 text-sm text-rs-muted print:hidden">{{ __('Sertifikat asli selalu bisa dibuka di alamat di atas. Kalau halamannya tidak ada, sertifikat itu tidak diterbitkan RuteStrip atau sudah dihapus pemiliknya.') }}</p>
+        @if($badges)
+        <section class="mt-10 print:hidden" aria-labelledby="cert-badges-title">
+            <h2 id="cert-badges-title" class="rs-display uppercase text-2xl text-rs-z9 leading-none">{{ __('Badge pendaki ini') }}</h2>
+            <p class="mt-2 text-sm text-rs-muted">{{ __('Dihitung dari semua sertifikat pendaki ini yang sudah terbit.') }}</p>
+            <div class="mt-4">@include('certificates._badges', ['badges' => $badges])</div>
+        </section>
+        @endif
         @endunless
 
         <p class="mt-6 print:hidden"><a href="{{ $own ? route('certificates.create') : route('certificates.index') }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ $own ? __('Kembali ke sertifikatku') : __('Tentang sertifikat pendakian') }}</a></p>

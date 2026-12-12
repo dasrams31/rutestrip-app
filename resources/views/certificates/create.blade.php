@@ -72,6 +72,17 @@
         </section>
         @endif
 
+        @if($hiking && $hiking['stats']['certificates'] > 0)
+        <section aria-labelledby="badges-title">
+            <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <h2 id="badges-title" class="rs-display uppercase text-3xl text-rs-z9 leading-none">{{ __('Badge pendakian') }}</h2>
+                <a href="{{ route('profiles.show', $user->id) }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat di profilku') }}</a>
+            </div>
+            <p class="mt-2 text-sm text-rs-muted leading-relaxed">{{ __('Badge dihitung dari sertifikat yang sudah terbit dan tampil di profilmu. Ketinggian dan tanjakan hanya dihitung dari jalur di daftar RuteStrip.') }}</p>
+            <div class="mt-4">@include('certificates._badges', ['badges' => $hiking['badges'], 'locked' => true])</div>
+        </section>
+        @endif
+
         <section class="rs-card p-5 sm:p-7" aria-labelledby="form-title">
             <h2 id="form-title" class="rs-display uppercase text-3xl text-rs-z9 leading-none">{{ __('Ajukan sertifikat') }}</h2>
 
