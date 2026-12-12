@@ -290,7 +290,7 @@ class AssistantController extends Controller
             '- ' . ($en ? 'Telegram bot' : 'Bot Telegram') . ': https://t.me/rutestrip_hikingbot (@rutestrip_hikingbot)',
             '- ' . ($en ? 'Paper' : 'Artikel penelitian') . ': https://sistemasi.ftik.unisi.ac.id/index.php/stmsi/article/view/6087 (DOI https://doi.org/10.32520/stmsi.v15i4.6087)',
             '- ' . ($en ? 'Colab notebook' : 'Notebook Colab') . ': https://s.peka.ai.id/rutestrip-notebook',
-            '- GitHub: https://github.com/dasrams31/rutestrip-app',
+            '- Threads: https://www.threads.com/@rutestrip.ai.id (@rutestrip.ai.id)',
         ]);
 
         $routes = $facts['routes'] !== '' ? $facts['routes'] : ($en ? '(no routes yet)' : '(belum ada jalur)');
@@ -323,7 +323,7 @@ About RuteStrip:
 - RuteStrip AI Chat ({$chat}, "AI Chat" in the menu): a hiking chat assistant with weather, itinerary, porter info and a satellite map; needs a free account. Also available as the Telegram bot @rutestrip_hikingbot.
 - Obrolan Pendaki (hiker chat): the chat button in the bottom left corner opens a public chat room where logged-in hikers talk to each other (real people, not AI). Needs a free account.
 - Research paper: R. D. P. Wijaya & A. N. Rahman, "Mountain Hiking Route Recommendation System using Content-based Filtering with SBERT and Cosine Similarity", SISTEMASI: Jurnal Sistem Informasi, Vol. 15 No. 4 (2026), pp. 1241-1256, DOI 10.32520/stmsi.v15i4.6087, SINTA 3 accredited. The live site now has more routes than the paper.
-- Dataset: routes.csv, routes.json (with track and elevation profile), embeddings.csv (SBERT vectors), the original GPX files and a data dictionary, in the dataset/ folder of the GitHub repository. Not a navigation tool.
+- Dataset: routes.csv, routes.json (with track and elevation profile), embeddings.csv (SBERT vectors), the original GPX files and a data dictionary. Not a navigation tool.
 - Data sources and licences: routes from OpenStreetMap hiking relations (c) OpenStreetMap contributors, ODbL 1.0, with NASA SRTM elevation; other routes from the RuteStrip research collection and user uploads. Locations from OpenStreetMap Nominatim, DEM elevation and weather from Open-Meteo.
 
 Pages:
@@ -361,7 +361,7 @@ Tentang RuteStrip:
 - RuteStrip AI Chat ({$chat}, menu "AI Chat"): asisten chat pendakian dengan cuaca, itinerary, info porter, dan peta satelit; perlu akun gratis. Juga ada bot Telegram @rutestrip_hikingbot.
 - Obrolan Pendaki: tombol obrolan di pojok kiri bawah membuka ruang obrolan umum tempat pendaki yang sudah masuk saling ngobrol (orang sungguhan, bukan AI). Perlu akun gratis.
 - Artikel penelitian: R. D. P. Wijaya & A. N. Rahman, "Mountain Hiking Route Recommendation System using Content-based Filtering with SBERT and Cosine Similarity", SISTEMASI: Jurnal Sistem Informasi, Vol. 15 No. 4 (2026), hlm. 1241-1256, DOI 10.32520/stmsi.v15i4.6087, terakreditasi SINTA 3. Situs saat ini punya lebih banyak jalur daripada di paper.
-- Dataset: routes.csv, routes.json (dengan jalur dan profil elevasi), embeddings.csv (vektor SBERT), file GPX asli, dan kamus data, di folder dataset/ pada repositori GitHub. Bukan alat navigasi.
+- Dataset: routes.csv, routes.json (dengan jalur dan profil elevasi), embeddings.csv (vektor SBERT), file GPX asli, dan kamus data. Bukan alat navigasi.
 - Sumber data dan lisensi: jalur dari relasi pendakian OpenStreetMap (c) kontributor OpenStreetMap, lisensi ODbL 1.0, dengan elevasi NASA SRTM; jalur lain dari koleksi GPX penelitian RuteStrip dan unggahan pengguna. Lokasi dari OpenStreetMap Nominatim, elevasi DEM dan cuaca dari Open-Meteo.
 
 Halaman:
