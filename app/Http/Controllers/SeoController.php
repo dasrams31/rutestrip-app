@@ -19,8 +19,19 @@ class SeoController extends Controller
         return $host && request()->getHost() === $host;
     }
 
+    private function onHubHost(): bool
+    {
+        $host = config('services.hub.host');
+
+        return $host && request()->getHost() === $host;
+    }
+
     public function robots(): Response
     {
+        if ($this->onHubHost()) {
+            return response("User-agent: *\nAllow: /\n\nSitemap: " . route('sitemap') . "\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
+
         if ($this->onCertificateHost()) {
             $lines = ['User-agent: *', 'Allow: /', 'Disallow: /cek', 'Disallow: /login', 'Disallow: /register', '', 'Sitemap: ' . route('sitemap')];
 
@@ -51,6 +62,15 @@ class SeoController extends Controller
 
     public function sitemap(): Response
     {
+        if ($this->onHubHost()) {
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+                . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n"
+                . '  <url><loc>' . e(route('hub')) . '</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>' . "\n"
+                . '</urlset>' . "\n";
+
+            return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        }
+
         if ($this->onCertificateHost()) {
             $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
                 . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n"
@@ -67,6 +87,9 @@ class SeoController extends Controller
                 ['loc' => route('architecture'), 'priority' => '0.3', 'changefreq' => 'monthly', 'lastmod' => null],
                 ['loc' => route('mountains.index'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => null],
             ];
+            if (! config('services.hub.host')) {
+                $urls[] = ['loc' => route('hub'), 'priority' => '0.6', 'changefreq' => 'monthly', 'lastmod' => null];
+            }
             foreach (app(\App\Services\MountainService::class)->all() as $mountain) {
                 $urls[] = ['loc' => route('mountains.show', $mountain['slug']), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => null];
             }

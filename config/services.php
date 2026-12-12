@@ -59,6 +59,12 @@ return [
         'host' => env('CERTIFICATE_HOST') ?: null,
     ],
 
+    // Page that lists every RuteStrip service: a domain of its own (rutestrip.com).
+    // Empty HUB_HOST: the page lives at /layanan on the main site.
+    'hub' => [
+        'host' => env('HUB_HOST') ?: null,
+    ],
+
     'webchat'  => [
         'url' => env('WEBCHAT_URL', 'https://chat.rutestrip.ai.id'),
     ],

@@ -37,6 +37,16 @@ if ($certificateHost) {
     Route::get('/sertifikat/c/{code}', fn (string $code) => redirect('https://' . $certificateHost . '/c/' . rawurlencode($code)));
 }
 
+// Every RuteStrip service on one page. With HUB_HOST set (rutestrip.com) it is that
+// domain's home page, with or without www, and /layanan on the main site redirects there.
+if ($hubHost = config('services.hub.host')) {
+    Route::domain('www.' . $hubHost)->get('/', fn () => redirect('https://' . $hubHost . '/', 301));
+    Route::domain($hubHost)->get('/', [\App\Http\Controllers\HubController::class, 'show'])->name('hub');
+    Route::redirect('/layanan', 'https://' . $hubHost . '/', 301);
+} else {
+    Route::get('/layanan', [\App\Http\Controllers\HubController::class, 'show'])->name('hub');
+}
+
 // Home - search page (served directly so the homepage itself is indexable)
 Route::get('/', [SearchController::class, 'index'])->name('home');
 
