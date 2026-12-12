@@ -64,14 +64,21 @@
                     <p class="rs-display uppercase rs-cert-name text-[#053b30] [overflow-wrap:anywhere]">{{ $certificate->hiker_name }}</p>
                     <p class="mt-5 text-[#4b5d55]">{{ __('yang telah mendaki') }}</p>
                     <p class="rs-display uppercase rs-cert-route text-[#14261f] [overflow-wrap:anywhere]">{{ $certificate->route_name }}</p>
-                    <p class="mt-3 text-lg">{{ __('pada :date', ['date' => $certificate->hiked_on->translatedFormat('j F Y')]) }}</p>
+                    <p class="mt-3 text-lg">{{ __('pada :date', ['date' => $certificate->hiked_on->translatedFormat('j F Y')]) }}@if($certificate->team_name), {{ __('bersama :team', ['team' => $certificate->team_name]) }}@endif</p>
 
-                    @if($route && ($route->distance_km || $route->elevation_gain_m))
+                    @if($certificate->quote)
+                    <blockquote class="mt-5 border-l-4 border-[#047857] pl-4 text-lg italic leading-snug text-[#14261f] [overflow-wrap:anywhere]">&ldquo;{{ $certificate->quote }}&rdquo;</blockquote>
+                    @endif
+
+                    @if($certificate->summit_elevation_m || ($route && ($route->distance_km || $route->elevation_gain_m)))
                     <dl class="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#dcd8c9] pt-4">
-                        @if($route->distance_km)
+                        @if($certificate->summit_elevation_m)
+                        <div><dt class="text-sm text-[#4b5d55]">{{ __('Ketinggian puncak') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none">{{ $n($certificate->summit_elevation_m) }} mdpl</dd></div>
+                        @endif
+                        @if($route?->distance_km)
                         <div><dt class="text-sm text-[#4b5d55]">{{ __('Panjang jalur') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none">{{ $n($route->distance_km, 1) }} km</dd></div>
                         @endif
-                        @if($route->elevation_gain_m)
+                        @if($route?->elevation_gain_m)
                         <div><dt class="text-sm text-[#4b5d55]">{{ __('Total tanjakan') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none">{{ $n($route->elevation_gain_m) }} m</dd></div>
                         @endif
                     </dl>

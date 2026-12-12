@@ -138,6 +138,47 @@ class CertificateTest extends TestCase
         $this->get('/sertifikat/c/RS-TIDAKADA')->assertNotFound();
     }
 
+    public function test_a_hiker_can_write_the_mountain_and_extra_lines_themselves(): void
+    {
+        // More than five requests in this test: the request limit is not what is tested here.
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $route = $this->route();
+        $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $custom = ['hiking_route_id' => 'custom', 'mountain_name' => ' Gunung  Rinjani ', 'trail_name' => 'Sembalun',
+            'summit_elevation_m' => '3726', 'team_name' => 'Rombongan Contoh', 'quote' => "Puncak bukan  tujuan,\npulang yang utama."];
+
+        $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('value="custom"', false)->assertSee('name="quote"', false);
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['hiking_route_id' => 'custom', 'mountain_name' => '  ']))->assertSessionHasErrors('mountain_name');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['hiking_route_id' => 'apa-saja']))->assertSessionHasErrors('hiking_route_id');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['summit_elevation_m' => '9000']))->assertSessionHasErrors('summit_elevation_m');
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['quote' => str_repeat('a', 161)]))->assertSessionHasErrors('quote');
+        $this->assertSame(0, Certificate::count());
+
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, $custom))->assertRedirect('/sertifikat/ajukan');
+        $certificate = Certificate::sole();
+        $this->assertNull($certificate->hiking_route_id);
+        $this->assertTrue($certificate->isCustomRoute());
+        $this->assertSame('Gunung Rinjani via Sembalun', $certificate->route_name);
+        $this->assertSame(3726, $certificate->summit_elevation_m);
+        $this->assertSame('Puncak bukan tujuan, pulang yang utama.', $certificate->quote);
+        $this->assertNull($certificate->photo_distance_km);
+
+        // The admin sees everything the hiker wrote before it is issued.
+        $this->actingAs($admin)->get('/admin/sertifikat')->assertOk()->assertSee('Gunung Rinjani via Sembalun')->assertSee('Puncak bukan tujuan')->assertSee('ditulis sendiri oleh pendaki');
+        $this->actingAs($admin)->post('/admin/sertifikat/' . $certificate->code . '/terbitkan');
+        auth()->logout();
+        $this->get('/sertifikat/c/' . $certificate->code)->assertOk()->assertSee('Gunung Rinjani via Sembalun')->assertSee('3.726 mdpl')->assertSee('bersama Rombongan Contoh')->assertSee('Puncak bukan tujuan, pulang yang utama.');
+
+        // A listed route takes the extra lines too, and ignores a stray custom mountain name.
+        $this->actingAs($user)->post('/sertifikat/ajukan', $this->form($route, ['mountain_name' => 'Abaikan', 'quote' => 'Kabut pagi di sabana.']));
+        $listed = Certificate::latest('id')->first();
+        $this->assertSame($route->id, $listed->hiking_route_id);
+        $this->assertSame('Mt. Merbabu via Selo', $listed->route_name);
+        $this->assertNull($listed->mountain_name);
+        $this->assertSame('Kabut pagi di sabana.', $listed->quote);
+    }
+
     public function test_a_rejection_needs_a_reason_and_stays_private(): void
     {
         $route = $this->route();

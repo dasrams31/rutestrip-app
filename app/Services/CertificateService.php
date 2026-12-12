@@ -22,11 +22,14 @@ class CertificateService
     }
 
     /**
-     * @param  array{hiker_name: string, hiked_on: string, photo_public: bool}  $data
+     * $route is null when the hiker wrote the mountain and trail themselves; the
+     * photo's place cannot be compared with a track then.
+     *
+     * @param  array{hiker_name: string, hiked_on: string, photo_public: bool, mountain_name?: ?string, trail_name?: ?string, summit_elevation_m?: ?int, team_name?: ?string, quote?: ?string}  $data
      *
      * @throws ValidationException when the photo is not a usable image
      */
-    public function request(User $user, HikingRoute $route, array $data, UploadedFile $photo): Certificate
+    public function request(User $user, ?HikingRoute $route, array $data, UploadedFile $photo): Certificate
     {
         if ($error = $this->social->photoError($photo)) {
             throw ValidationException::withMessages(['photo' => $error]);
@@ -40,8 +43,13 @@ class CertificateService
             return Certificate::create([
                 'code'              => $this->newCode(),
                 'user_id'           => $user->getKey(),
-                'hiking_route_id'   => $route->getKey(),
-                'route_name'        => $route->name,
+                'hiking_route_id'   => $route?->getKey(),
+                'route_name'        => $route ? $route->name : trim($data['mountain_name'] . (($data['trail_name'] ?? null) ? ' via ' . $data['trail_name'] : '')),
+                'mountain_name'     => $route ? null : $data['mountain_name'],
+                'trail_name'        => $route ? null : ($data['trail_name'] ?? null),
+                'summit_elevation_m' => $data['summit_elevation_m'] ?? null,
+                'team_name'         => $data['team_name'] ?? null,
+                'quote'             => $data['quote'] ?? null,
                 'hiker_name'        => $data['hiker_name'],
                 'hiked_on'          => $data['hiked_on'],
                 'photo_path'        => $path,
@@ -49,7 +57,7 @@ class CertificateService
                 'photo_lat'         => $exif['lat'],
                 'photo_lng'         => $exif['lng'],
                 'photo_taken_at'    => $exif['taken_at'],
-                'photo_distance_km' => $exif['lat'] === null ? null : $this->distanceToRoute($route, $exif['lat'], $exif['lng']),
+                'photo_distance_km' => $exif['lat'] === null || ! $route ? null : $this->distanceToRoute($route, $exif['lat'], $exif['lng']),
                 'status'            => Certificate::PENDING,
             ]);
         } catch (\Throwable $e) {

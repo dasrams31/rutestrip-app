@@ -51,6 +51,9 @@
                                     @endif
                                     · {{ $c->created_at?->translatedFormat('j M Y, H:i') }}
                                 </p>
+                                @if($c->isCustomRoute())
+                                <p class="mt-2 text-sm font-semibold text-[#78350f] bg-[#fef3c7] rounded px-2 py-1 inline-block">{{ __('Gunung dan jalur ditulis sendiri oleh pendaki, tidak ada jalur pembanding.') }}</p>
+                                @endif
                                 <dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
                                     <div><dt class="rs-muted">{{ __('Nama di sertifikat') }}</dt><dd class="font-semibold [overflow-wrap:anywhere]">{{ $c->hiker_name }}</dd></div>
                                     <div><dt class="rs-muted">{{ __('Tanggal pendakian') }}</dt><dd class="font-semibold">{{ $c->hiked_on->translatedFormat('j F Y') }}</dd></div>
@@ -78,6 +81,15 @@
                                             @endif
                                         </dd>
                                     </div>
+                                    @if($c->summit_elevation_m)
+                                    <div><dt class="rs-muted">{{ __('Ketinggian puncak') }}</dt><dd class="font-semibold rs-num">{{ number_format($c->summit_elevation_m, 0, ',', '.') }} mdpl</dd></div>
+                                    @endif
+                                    @if($c->team_name)
+                                    <div><dt class="rs-muted">{{ __('Rombongan atau komunitas') }}</dt><dd class="font-semibold [overflow-wrap:anywhere]">{{ $c->team_name }}</dd></div>
+                                    @endif
+                                    @if($c->quote)
+                                    <div class="col-span-2"><dt class="rs-muted">{{ __('Kutipan (tampil di sertifikat)') }}</dt><dd class="font-semibold [overflow-wrap:anywhere]">{{ $c->quote }}</dd></div>
+                                    @endif
                                 </dl>
                                 <p class="mt-3 text-sm rs-muted">{{ $c->photo_public ? __('Foto akan tampil di halaman sertifikat.') : __('Foto tidak ditampilkan di halaman sertifikat.') }}</p>
                             </div>

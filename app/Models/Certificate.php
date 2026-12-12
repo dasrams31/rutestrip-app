@@ -20,7 +20,7 @@ class Certificate extends Model
     public const MAX_PENDING = 5;
 
     protected $fillable = [
-        'code', 'user_id', 'hiking_route_id', 'route_name', 'hiker_name', 'hiked_on', 'photo_path', 'photo_public',
+        'code', 'user_id', 'hiking_route_id', 'route_name', 'mountain_name', 'trail_name', 'summit_elevation_m', 'team_name', 'quote', 'hiker_name', 'hiked_on', 'photo_path', 'photo_public',
         'photo_lat', 'photo_lng', 'photo_taken_at', 'photo_distance_km', 'status', 'review_note', 'reviewed_by', 'reviewed_at',
     ];
 
@@ -50,6 +50,12 @@ class Certificate extends Model
     public function route(): BelongsTo
     {
         return $this->belongsTo(HikingRoute::class, 'hiking_route_id');
+    }
+
+    /** The hiker wrote the mountain and trail themselves (not picked from the route list). */
+    public function isCustomRoute(): bool
+    {
+        return $this->mountain_name !== null;
     }
 
     public function isApproved(): bool

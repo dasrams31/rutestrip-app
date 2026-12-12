@@ -45,13 +45,24 @@ class CertificateController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'hiking_route_id' => 'required|integer',
+            'hiking_route_id' => ['required', 'regex:/^(\d+|custom)$/'],
+            'mountain_name'   => 'required_if:hiking_route_id,custom|nullable|string|max:80',
+            'trail_name'      => 'nullable|string|max:80',
+            'summit_elevation_m' => 'nullable|integer|min:1|max:8849',
+            'team_name'       => 'nullable|string|max:60',
+            'quote'           => 'nullable|string|max:160',
             'hiker_name'      => 'required|string|max:80',
             'hiked_on'        => 'required|date|after_or_equal:2000-01-01|before_or_equal:today',
             'photo'           => 'required|file',
             'statement'       => 'accepted',
         ], [
             'hiking_route_id.required' => __('Pilih jalur yang kamu daki.'),
+            'hiking_route_id.regex'    => __('Pilih jalur yang kamu daki.'),
+            'mountain_name.required_if' => __('Tulis nama gunungnya.'),
+            'summit_elevation_m.integer' => __('Tulis ketinggian dalam angka bulat, tanpa titik atau satuan.'),
+            'summit_elevation_m.min'   => __('Ketinggian minimal 1 mdpl.'),
+            'summit_elevation_m.max'   => __('Ketinggian maksimal 8.849 mdpl.'),
+            'quote.max'                => __('Kutipan maksimal :max karakter.'),
             'hiker_name.required'      => __('Isi nama yang ditulis di sertifikat.'),
             'hiked_on.required'        => __('Isi tanggal pendakian.'),
             'hiked_on.before_or_equal' => __('Tanggal pendakian tidak boleh di masa depan.'),
@@ -60,18 +71,30 @@ class CertificateController extends Controller
             'statement.accepted'       => __('Centang pernyataan ini untuk melanjutkan.'),
         ]);
 
-        $route = HikingRoute::find($data['hiking_route_id']);
-        if (! $route) {
+        // One line of plain text each: line breaks and runs of spaces collapse, empty becomes null.
+        $clean = fn (?string $value) => ($value = trim(preg_replace('/\s+/u', ' ', (string) $value))) === '' ? null : $value;
+
+        $custom = $data['hiking_route_id'] === 'custom';
+        $route = $custom ? null : HikingRoute::find((int) $data['hiking_route_id']);
+        if (! $custom && ! $route) {
             throw ValidationException::withMessages(['hiking_route_id' => __('Jalur itu tidak ditemukan.')]);
+        }
+        if ($custom && $clean($data['mountain_name'] ?? null) === null) {
+            throw ValidationException::withMessages(['mountain_name' => __('Tulis nama gunungnya.')]);
         }
         if (Certificate::where('user_id', $user->id)->where('status', Certificate::PENDING)->count() >= Certificate::MAX_PENDING) {
             throw ValidationException::withMessages(['photo' => __('Masih ada :count pengajuan yang menunggu ditinjau. Tunggu hasilnya dulu.', ['count' => Certificate::MAX_PENDING])]);
         }
 
         $certificates->request($user, $route, [
-            'hiker_name'   => trim(preg_replace('/\s+/u', ' ', $data['hiker_name'])),
+            'hiker_name'   => $clean($data['hiker_name']),
             'hiked_on'     => $data['hiked_on'],
             'photo_public' => $request->boolean('photo_public'),
+            'mountain_name' => $clean($data['mountain_name'] ?? null),
+            'trail_name'   => $clean($data['trail_name'] ?? null),
+            'summit_elevation_m' => isset($data['summit_elevation_m']) ? (int) $data['summit_elevation_m'] : null,
+            'team_name'    => $clean($data['team_name'] ?? null),
+            'quote'        => $clean($data['quote'] ?? null),
         ], $request->file('photo'));
 
         return redirect()->route('certificates.create')->with('success', __('Pengajuan terkirim. Sertifikat terbit setelah admin meninjau fotomu.'));

@@ -78,17 +78,42 @@
             <form method="POST" action="{{ route('certificates.store') }}" enctype="multipart/form-data" class="mt-5 space-y-5">
                 @csrf
 
-                <div>
-                    <label for="hiking_route_id" class="rs-label">{{ __('Jalur yang kamu daki') }}</label>
-                    <select name="hiking_route_id" id="hiking_route_id" required class="rs-input" @error('hiking_route_id') aria-invalid="true" aria-describedby="route-error" @enderror>
-                        <option value="">{{ __('Pilih jalur') }}</option>
-                        @foreach($routes as $r)
-                        <option value="{{ $r->id }}" @selected((string) old('hiking_route_id') === (string) $r->id)>{{ $r->name }}</option>
-                        @endforeach
-                    </select>
-                    @error('hiking_route_id')
-                        <p id="route-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
-                    @enderror
+                <div x-data="{ route: @js((string) old('hiking_route_id', '')) }" class="space-y-5">
+                    <div>
+                        <label for="hiking_route_id" class="rs-label">{{ __('Jalur yang kamu daki') }}</label>
+                        <select name="hiking_route_id" id="hiking_route_id" required x-model="route" class="rs-input" aria-describedby="route-hint @error('hiking_route_id') route-error @enderror" @error('hiking_route_id') aria-invalid="true" @enderror>
+                            <option value="">{{ __('Pilih jalur') }}</option>
+                            <option value="custom" @selected(old('hiking_route_id') === 'custom')>{{ __('Jalur lain, tulis sendiri') }}</option>
+                            @foreach($routes as $r)
+                            <option value="{{ $r->id }}" @selected((string) old('hiking_route_id') === (string) $r->id)>{{ $r->name }}</option>
+                            @endforeach
+                        </select>
+                        <p id="route-hint" class="rs-hint">{{ __('Jalurnya tidak ada di daftar? Pilih "Jalur lain, tulis sendiri" lalu isi nama gunung dan jalurnya.') }}</p>
+                        @error('hiking_route_id')
+                            <p id="route-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                        @enderror
+                    </div>
+
+                    <div x-show="route === 'custom'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="min-w-0">
+                            <label for="mountain_name" class="rs-label">{{ __('Nama gunung') }}</label>
+                            <input type="text" name="mountain_name" id="mountain_name" value="{{ old('mountain_name') }}" maxlength="80" x-bind:required="route === 'custom'" x-bind:disabled="route !== 'custom'"
+                                   class="rs-input" aria-describedby="mountain-hint @error('mountain_name') mountain-error @enderror" @error('mountain_name') aria-invalid="true" @enderror>
+                            <p id="mountain-hint" class="rs-hint">{{ __('Contoh: Gunung Rinjani') }}</p>
+                            @error('mountain_name')
+                                <p id="mountain-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                            @enderror
+                        </div>
+                        <div class="min-w-0">
+                            <label for="trail_name" class="rs-label">{{ __('Nama jalur') }} <span class="font-normal text-rs-muted">({{ __('boleh kosong') }})</span></label>
+                            <input type="text" name="trail_name" id="trail_name" value="{{ old('trail_name') }}" maxlength="80" x-bind:disabled="route !== 'custom'"
+                                   class="rs-input" aria-describedby="trail-hint @error('trail_name') trail-error @enderror" @error('trail_name') aria-invalid="true" @enderror>
+                            <p id="trail-hint" class="rs-hint">{{ __('Contoh: Sembalun. Di sertifikat ditulis "Gunung Rinjani via Sembalun".') }}</p>
+                            @error('trail_name')
+                                <p id="trail-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                            @enderror
+                        </div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -109,6 +134,40 @@
                         @enderror
                     </div>
                 </div>
+
+                <fieldset class="border-t border-rs-line pt-5">
+                    <legend class="rs-display uppercase text-2xl text-rs-z9 leading-none pr-3">{{ __('Isi tambahan di sertifikat') }}</legend>
+                    <p class="mt-2 text-sm text-rs-muted leading-relaxed">{{ __('Semua boleh dikosongkan. Yang diisi ikut tampil di sertifikat dan ditinjau admin.') }}</p>
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="min-w-0">
+                            <label for="summit_elevation_m" class="rs-label">{{ __('Ketinggian puncak (mdpl)') }}</label>
+                            <input type="number" name="summit_elevation_m" id="summit_elevation_m" value="{{ old('summit_elevation_m') }}" min="1" max="8849" step="1" inputmode="numeric"
+                                   class="rs-input rs-num" aria-describedby="elevation-hint @error('summit_elevation_m') elevation-error @enderror" @error('summit_elevation_m') aria-invalid="true" @enderror>
+                            <p id="elevation-hint" class="rs-hint">{{ __('Angka saja, misalnya 3145.') }}</p>
+                            @error('summit_elevation_m')
+                                <p id="elevation-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                            @enderror
+                        </div>
+                        <div class="min-w-0">
+                            <label for="team_name" class="rs-label">{{ __('Rombongan atau komunitas') }}</label>
+                            <input type="text" name="team_name" id="team_name" value="{{ old('team_name') }}" maxlength="60"
+                                   class="rs-input" aria-describedby="team-hint @error('team_name') team-error @enderror" @error('team_name') aria-invalid="true" @enderror>
+                            <p id="team-hint" class="rs-hint">{{ __('Ditulis "bersama ..." di sertifikat.') }}</p>
+                            @error('team_name')
+                                <p id="team-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="mt-5" x-data="{ quote: @js((string) old('quote', '')) }">
+                        <label for="quote" class="rs-label">{{ __('Kutipan atau kesan pendakian') }}</label>
+                        <textarea name="quote" id="quote" rows="2" maxlength="160" x-model="quote"
+                                  class="rs-input" aria-describedby="quote-hint @error('quote') quote-error @enderror" @error('quote') aria-invalid="true" @enderror>{{ old('quote') }}</textarea>
+                        <p id="quote-hint" class="rs-hint">{{ __('Satu atau dua kalimat, maksimal 160 karakter.') }} <span class="rs-num" x-text="quote.length + '/160'" aria-hidden="true"></span></p>
+                        @error('quote')
+                            <p id="quote-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                        @enderror
+                    </div>
+                </fieldset>
 
                 <div>
                     <label for="photo" class="rs-label">{{ __('Foto dirimu di gunung itu') }}</label>
