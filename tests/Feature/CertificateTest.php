@@ -80,6 +80,11 @@ class CertificateTest extends TestCase
         $this->get('http://certificate.test/sertifikat')->assertOk();
         $this->get('http://certificate.test/login')->assertOk();
         $this->get('http://localhost/search')->assertOk();
+
+        // Its own robots.txt and sitemap.xml: the landing page only.
+        $this->get('http://certificate.test/robots.txt')->assertOk()->assertSee('Sitemap: http://certificate.test/sitemap.xml')->assertDontSee('/admin');
+        $this->get('http://certificate.test/sitemap.xml')->assertOk()->assertSee('<loc>', false)->assertDontSee('/routes');
+        $this->get('http://localhost/robots.txt')->assertOk()->assertSee('Disallow: /admin');
     }
 
     public function test_a_request_needs_the_photo_and_the_statement(): void

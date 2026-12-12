@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('Ajukan sertifikat pendakian'))
+@section('robots', 'noindex, follow')
 @section('meta_description', __('Sertifikat pendakian RuteStrip: kirim foto dirimu di gunung, admin meninjau, lalu sertifikat terbit dengan kode yang bisa dicek siapa pun.'))
 
 @php

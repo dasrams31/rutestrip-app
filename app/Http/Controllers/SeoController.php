@@ -7,11 +7,26 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * robots.txt and sitemap.xml for search engines (Google, Bing, ...).
+ * The certificate host (CERTIFICATE_HOST) gets its own pair: only its landing page
+ * is meant for search results; certificate pages carry hikers' names and stay out.
  */
 class SeoController extends Controller
 {
+    private function onCertificateHost(): bool
+    {
+        $host = config('services.certificate.host');
+
+        return $host && request()->getHost() === $host;
+    }
+
     public function robots(): Response
     {
+        if ($this->onCertificateHost()) {
+            $lines = ['User-agent: *', 'Allow: /', 'Disallow: /cek', 'Disallow: /login', 'Disallow: /register', '', 'Sitemap: ' . route('sitemap')];
+
+            return response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
+
         $lines = [
             'User-agent: *',
             'Allow: /',
@@ -36,6 +51,15 @@ class SeoController extends Controller
 
     public function sitemap(): Response
     {
+        if ($this->onCertificateHost()) {
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+                . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n"
+                . '  <url><loc>' . e(route('certificates.index')) . '</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>' . "\n"
+                . '</urlset>' . "\n";
+
+            return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        }
+
         $xml = Cache::remember('sitemap_xml', 3600, function () {
             $urls = [
                 ['loc' => url('/'), 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => null],

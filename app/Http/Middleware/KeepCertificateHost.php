@@ -9,12 +9,13 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * certificate.rutestrip.ai.id (CERTIFICATE_HOST) serves the same application, so
  * without this every page of the site would also answer there. Only the
- * certificate pages, sign-in, sign-up and the language switch stay on that host;
+ * certificate pages, sign-in, sign-up, the language switch and that host's own
+ * robots.txt and sitemap.xml stay there;
  * any other page is sent to the same address on the main site.
  */
 class KeepCertificateHost
 {
-    private const STAY = ['certificates.*', 'login', 'register', 'lang.switch'];
+    private const STAY = ['certificates.*', 'login', 'register', 'lang.switch', 'robots', 'sitemap'];
 
     public function handle(Request $request, Closure $next): Response
     {
