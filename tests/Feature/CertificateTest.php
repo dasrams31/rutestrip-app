@@ -210,6 +210,11 @@ class CertificateTest extends TestCase
         $record = $badges->forUser($user);
         $this->assertSame(['certificates' => 2, 'mountains' => 1, 'highest_m' => 3142, 'climb_m' => 2924], $record['stats']);
         $this->assertSame([['name' => 'Gunung Merbabu', 'count' => 2, 'slug' => 'merbabu']], $record['mountains']);
+        // Title: two hikes alone would be "Pemula", the 3.142 m route lifts it to the third title.
+        $this->assertSame(3, $record['title']['level']);
+        $this->assertSame('Pendaki Tangguh', $record['title']['name']);
+        $this->assertSame('Petualang', $record['title']['next']['name']);
+        $this->assertSame(0, app(\App\Services\BadgeService::class)->forUser(User::factory()->create())['title']['level']);
         $this->assertSame(['first', 'height-2000', 'height-3000'], $earned());
 
         // A mountain the hiker typed counts as a mountain, but its typed elevation does not.
@@ -224,7 +229,7 @@ class CertificateTest extends TestCase
         // One badge per mountain: Merbabu twice, with a link to its page; the typed mountain has no page.
         $this->assertSame(['name' => 'Gunung Rinjani', 'count' => 1, 'slug' => null], collect($record['mountains'])->firstWhere('name', 'Gunung Rinjani'));
         $this->get('/u/' . $user->id)->assertOk()->assertSee('Tiga gunung')->assertSee('Gunung Rinjani')->assertSee('3.142')->assertDontSee('Lima gunung')
-            ->assertSee('Didaki 2 kali')->assertSee(route('mountains.show', 'merbabu'));
+            ->assertSee('Didaki 2 kali')->assertSee('Gelar pendaki')->assertSee('Tingkat 3 dari 5')->assertSee(route('mountains.show', 'merbabu'));
         $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('Tiga gunung')->assertSee('Lima gunung')->assertSee('3 dari 5 gunung');
         $this->get('/sertifikat/c/' . Certificate::first()->code)->assertOk()->assertSee('Badge pendaki ini')->assertSee('Tiga gunung');
 

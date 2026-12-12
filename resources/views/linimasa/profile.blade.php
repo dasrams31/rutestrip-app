@@ -68,6 +68,7 @@
                 @endif
             </div>
             @else
+            <div class="mt-4">@include('certificates._title', ['title' => $hiking['title'], 'own' => $profile['is_me']])</div>
             <dl class="mt-4 rs-card p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4">
                 <div><dt class="text-sm rs-muted">{{ __('Sertifikat') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['certificates']) }}</dd></div>
                 <div><dt class="text-sm rs-muted">{{ __('Gunung') }}</dt><dd class="rs-display rs-num text-3xl text-[#053b30] leading-none mt-1">{{ $num($hs['mountains']) }}</dd></div>

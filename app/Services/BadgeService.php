@@ -19,6 +19,18 @@ use Illuminate\Support\Facades\Storage;
  */
 class BadgeService
 {
+    /**
+     * Hiker titles, lowest first: [hikes needed, or highest point needed in metres].
+     * Two ways up: many hikes, or one high mountain. The last title is by hikes only.
+     */
+    private const TITLES = [
+        'Pemula'          => [1, null],
+        'Penjelajah'      => [3, 2000],
+        'Pendaki Tangguh' => [6, 2800],
+        'Petualang'       => [12, 3300],
+        'Kawakan'         => [25, null],
+    ];
+
     public function __construct(private MountainService $mountainList)
     {
     }
@@ -26,6 +38,7 @@ class BadgeService
     /**
      * @return array{
      *   stats: array{certificates: int, mountains: int, highest_m: ?int, climb_m: int},
+     *   title: array{level: int, of: int, name: ?string, next: ?array{name: string, how: string}},
      *   mountains: array<int, array{name: string, count: int, slug: ?string}>,
      *   badges: array<int, array{key: string, icon: string, name: string, how: string, earned: bool, progress: ?string}>
      * }
@@ -79,9 +92,34 @@ class BadgeService
 
         return [
             'stats'     => ['certificates' => $count, 'mountains' => $peaks, 'highest_m' => $highest, 'climb_m' => $climb],
+            'title'     => $this->title($count, $highest),
             'mountains' => array_values($mountains),
             'badges'    => $badges,
         ];
+    }
+
+    /** The highest title reached, and what the next one takes. */
+    private function title(int $hikes, ?int $highest): array
+    {
+        $titles = array_keys(self::TITLES);
+        $level = 0;
+        foreach ($titles as $i => $title) {
+            [$needHikes, $needHeight] = self::TITLES[$title];
+            if ($hikes >= $needHikes || ($hikes > 0 && $needHeight !== null && $highest !== null && $highest >= $needHeight)) {
+                $level = $i + 1;
+            }
+        }
+
+        $next = null;
+        if ($level < count($titles)) {
+            [$needHikes, $needHeight] = self::TITLES[$titles[$level]];
+            $next = ['name' => __($titles[$level]), 'how' => $needHeight === null
+                ? __(':count pendakian bersertifikat.', ['count' => $needHikes])
+                : __(':count pendakian bersertifikat, atau satu jalur di daftar RuteStrip dengan titik tertinggi di atas :m mdpl.',
+                    ['count' => $needHikes, 'm' => number_format($needHeight, 0, ',', '.')])];
+        }
+
+        return ['level' => $level, 'of' => count($titles), 'name' => $level ? __($titles[$level - 1]) : null, 'next' => $next];
     }
 
     private function badge(string $key, string $icon, string $name, string $how, bool $earned, ?string $progress): array

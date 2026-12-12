@@ -79,6 +79,7 @@
                 <a href="{{ route('profiles.show', $user->id) }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat di profilku') }}</a>
             </div>
             <p class="mt-2 text-sm text-rs-muted leading-relaxed">{{ __('Badge dihitung dari sertifikat yang sudah terbit dan tampil di profilmu. Ketinggian dan tanjakan hanya dihitung dari jalur di daftar RuteStrip.') }}</p>
+            <div class="mt-4">@include('certificates._title', ['title' => $hiking['title'], 'own' => true])</div>
             <div class="mt-4">@include('certificates._badges', ['badges' => $hiking['badges'], 'locked' => true])</div>
         </section>
         @endif

@@ -1968,5 +1968,15 @@
     "Lihat per gunung: bandingkan semua jalur di satu gunung": "Browse by mountain: compare all routes on one mountain",
     "Badge gunung": "Mountain badges",
     "Didaki :count kali": "Hiked :count times",
-    "Didaki 1 kali": "Hiked once"
+    "Didaki 1 kali": "Hiked once",
+    "Pemula": "Beginner",
+    "Penjelajah": "Explorer",
+    "Pendaki Tangguh": "Seasoned Hiker",
+    "Petualang": "Adventurer",
+    "Kawakan": "Veteran",
+    "Gelar pendaki": "Hiker title",
+    "Tingkat :level dari :of": "Level :level of :of",
+    "Berikutnya: :name.": "Next: :name.",
+    ":count pendakian bersertifikat.": ":count certified hikes.",
+    ":count pendakian bersertifikat, atau satu jalur di daftar RuteStrip dengan titik tertinggi di atas :m mdpl.": ":count certified hikes, or one route on the RuteStrip list whose highest point is above :m m."
 }
