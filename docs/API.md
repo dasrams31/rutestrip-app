@@ -77,6 +77,7 @@ chat and the assistant run through the website's own controllers and limits.
 | PUT | `/me/password` | `{current_password, password, password_confirmation}` (min 8). Ends every older token and website session (`sso_version`) and returns a new `token`. 5/min. |
 | PUT | `/me/locale` | `{locale: id|en}`. |
 | POST | `/me/logout-all` | Logs the account out everywhere (`sso_version`). |
+| DELETE | `/me` | `{current_password}`. Deletes the account for good (same as the website's `/hapus-akun`): profile, likes, history, reviews, chat messages, Linimasa posts and photos, live links, AI Chat history. Uploaded routes stay without the uploader. Admin accounts answer 422. Returns `{ok, message}`; every token of the account stops working. 5/min. |
 | POST | `/assistant` | Asisten RuteStrip: `{message, history?: [{role: user|assistant, text}]}` returns `{reply}`; `fallback: true` when no model answered. 8/min, 60/day per IP. |
 
 ## Linimasa (social timeline)

@@ -74,7 +74,7 @@
     @include('partials.rs-head', [
         'eyebrow' => __('Diperbarui 21 November 2026'),
         'title' => __('Kebijakan Cookie'),
-        'lead' => __('RuteStrip hanya memakai cookie yang dibutuhkan situs agar bisa berjalan. Tidak ada analitik, iklan, atau pelacak.'),
+        'lead' => __('RuteStrip hanya memakai cookie yang dibutuhkan situs agar bisa berjalan. Tidak ada cookie analitik, iklan, atau pelacak. Jumlah kunjungan dihitung tanpa cookie.'),
         'seed' => 17,
         'width' => 'max-w-4xl',
     ])

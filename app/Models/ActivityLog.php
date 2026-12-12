@@ -39,6 +39,7 @@ class ActivityLog extends Model
             'auth.logout'                => __('Keluar'),
             'auth.registered'            => __('Daftar akun'),
             'auth.password_changed'      => __('Ganti password'),
+            'auth.account_deleted'       => __('Akun dihapus'),
             'auth.admin_denied'          => __('Ditolak di panel admin'),
             'route.created'              => __('Jalur diunggah'),
             'route.updated'              => __('Jalur diubah'),
@@ -88,6 +89,7 @@ class ActivityLog extends Model
             'auth.password_changed'      => ($m['by'] ?? null) === 'server'
                 ? __('Password :name diganti dari server', $p)
                 : __(':name mengganti password', $p),
+            'auth.account_deleted'       => __('Satu akun dihapus oleh pemiliknya'),
             'auth.admin_denied'          => __(':name mencoba masuk ke panel admin tanpa izin', $p),
             'route.created'              => __(':name mengunggah :subject', $p),
             'route.updated'              => __(':name mengubah data :subject', $p),

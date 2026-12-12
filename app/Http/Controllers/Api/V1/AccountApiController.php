@@ -137,6 +137,32 @@ class AccountApiController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * DELETE /api/v1/me {current_password}: deletes the account for good
+     * (App\Services\AccountDeletionService, same as /hapus-akun on the website).
+     */
+    public function destroy(Request $request, \App\Services\AccountDeletionService $accounts): JsonResponse
+    {
+        $data = $this->validate($request, ['current_password' => 'required|string|max:1024']);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+
+        $user = $request->user();
+        $message = match (true) {
+            $user->isAdmin() => __('Akun admin tidak bisa dihapus dari halaman ini.'),
+            ! Hash::check($data['current_password'], $user->password) => __('account.settings.current_password_wrong'),
+            default => null,
+        };
+        if ($message) {
+            return response()->json(['error' => $message, 'errors' => ['current_password' => [$message]]], 422);
+        }
+
+        $accounts->delete($user);
+
+        return response()->json(['ok' => true, 'message' => __('Akunmu sudah dihapus.')]);
+    }
+
     private function history($h): array
     {
         return ['id' => (int) $h->id, 'query' => $h->query, 'results_count' => (int) $h->results_count, 'created_at' => $h->created_at?->toIso8601String()];

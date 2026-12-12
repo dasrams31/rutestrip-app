@@ -92,6 +92,13 @@ Route::get('/arsitektur', function () {
 // Cookie policy (linked from the cookie notice and the footer).
 Route::view('/kebijakan-cookie', 'legal.cookies')->name('cookies.policy');
 
+// Privacy policy and account deletion for the site, the AI Chat and the Android app
+// (both addresses are given to the app store, so they stay public and stable).
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy.policy');
+Route::get('/hapus-akun', [\App\Http\Controllers\AccountDeletionController::class, 'show'])->name('account.delete');
+Route::delete('/hapus-akun', [\App\Http\Controllers\AccountDeletionController::class, 'destroy'])
+    ->middleware(['auth', 'throttle:5,1'])->name('account.destroy');
+
 // Thesis defense slides, exported from the PowerPoint deck (python/tools/export_introduction_slides.py).
 Route::get('/introduction', function () {
     $data = json_decode((string) file_get_contents(resource_path('data/introduction.json')), true);

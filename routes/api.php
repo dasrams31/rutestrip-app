@@ -95,6 +95,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
             Route::put('/password', 'updatePassword')->middleware('throttle:5,1,api-v1-password')->name('password');
             Route::put('/locale', 'updateLocale')->middleware('throttle:10,1,api-v1-account')->name('locale');
             Route::post('/logout-all', 'logout')->middleware('throttle:5,1,api-v1-account')->name('logout-all');
+            Route::delete('/', 'destroy')->middleware('throttle:5,1,api-v1-password')->name('destroy');
         });
     });
 });

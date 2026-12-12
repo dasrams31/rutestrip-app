@@ -10,6 +10,7 @@
         ['id' => 'language', 'label' => __('account.settings.language'), 'icon' => 'translate'],
         ['id' => 'kiriman', 'label' => __('Kiriman jalurku'), 'icon' => 'clipboard-list'],
         ['id' => 'pwa', 'label' => __('Versi web (PWA)'), 'icon' => 'device-mobile'],
+        ['id' => 'hapus-akun', 'label' => __('Hapus akun'), 'icon' => 'trash'],
     ];
 @endphp
 
@@ -178,6 +179,16 @@
                     {{ __('Di HP Android, aplikasi RuteStrip merekam jejak GPS dan menyimpan jalur untuk dibuka tanpa sinyal.') }}
                     <a href="{{ route('app.download') }}" class="inline-flex items-center min-h-[44px] font-semibold text-[#047857] underline underline-offset-4">{{ __('Unduh aplikasi Android') }}</a>
                 </p>
+            </section>
+
+            {{-- Account deletion lives on its own public page (/hapus-akun). --}}
+            <section id="hapus-akun" class="rs-card p-5 sm:p-7 scroll-mt-24" aria-labelledby="hapus-heading">
+                <h2 id="hapus-heading" class="rs-display uppercase text-3xl leading-none text-[#053b30]">{{ __('Hapus akun') }}</h2>
+                <p class="mt-2 rs-muted">{{ __('Menghapus akun berlaku untuk situs, RuteStrip AI Chat, dan aplikasi Android, dan tidak bisa dibatalkan.') }}</p>
+                <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <a href="{{ route('account.delete') }}" class="rs-btn-ghost w-full sm:w-auto">{{ __('Buka halaman hapus akun') }}</a>
+                    <a href="{{ route('privacy.policy') }}" class="inline-flex items-center min-h-[44px] font-semibold text-[#047857] underline underline-offset-4">{{ __('Kebijakan privasi') }}</a>
+                </div>
             </section>
 
             <p class="pt-2 text-sm rs-muted" data-copyright>© 2026 Aeternum Kreasikan Bersama</p>

@@ -47,6 +47,12 @@ return [
         'bing_verification'   => env('BING_SITE_VERIFICATION'),
     ],
 
+    // Address shown on /kebijakan-privasi and /hapus-akun for privacy questions.
+    // Empty CONTACT_EMAIL: the pages point to the Instagram account in the footer instead.
+    'contact'  => [
+        'email' => env('CONTACT_EMAIL'),
+    ],
+
     'webchat'  => [
         'url' => env('WEBCHAT_URL', 'https://chat.rutestrip.ai.id'),
     ],

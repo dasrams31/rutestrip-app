@@ -461,6 +461,7 @@
             [$webchatUrl, __('RuteStrip AI Chat')],
             [route('routes.create'), __('Upload GPX')],
             [route('architecture'), __('Cara kerja sistem')],
+            [route('privacy.policy'), __('Kebijakan privasi')],
             [route('cookies.policy'), __('Kebijakan cookie')],
         ];
     @endphp
