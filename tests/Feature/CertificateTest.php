@@ -209,7 +209,7 @@ class CertificateTest extends TestCase
         Certificate::whereIn('hiking_route_id', [$merbabu->id, $wekas->id])->update(['status' => Certificate::APPROVED, 'reviewed_at' => now()]);
         $record = $badges->forUser($user);
         $this->assertSame(['certificates' => 2, 'mountains' => 1, 'highest_m' => 3142, 'climb_m' => 2924], $record['stats']);
-        $this->assertSame(['Gunung Merbabu'], $record['mountains']);
+        $this->assertSame([['name' => 'Gunung Merbabu', 'count' => 2, 'slug' => 'merbabu']], $record['mountains']);
         $this->assertSame(['first', 'height-2000', 'height-3000'], $earned());
 
         // A mountain the hiker typed counts as a mountain, but its typed elevation does not.
@@ -221,7 +221,10 @@ class CertificateTest extends TestCase
 
         // Shown on the public profile, on the hiker's own page with what is still open, and under a certificate.
         auth()->logout();
-        $this->get('/u/' . $user->id)->assertOk()->assertSee('Tiga gunung')->assertSee('Gunung Rinjani')->assertSee('3.142')->assertDontSee('Lima gunung');
+        // One badge per mountain: Merbabu twice, with a link to its page; the typed mountain has no page.
+        $this->assertSame(['name' => 'Gunung Rinjani', 'count' => 1, 'slug' => null], collect($record['mountains'])->firstWhere('name', 'Gunung Rinjani'));
+        $this->get('/u/' . $user->id)->assertOk()->assertSee('Tiga gunung')->assertSee('Gunung Rinjani')->assertSee('3.142')->assertDontSee('Lima gunung')
+            ->assertSee('Didaki 2 kali')->assertSee(route('mountains.show', 'merbabu'));
         $this->actingAs($user)->get('/sertifikat/ajukan')->assertOk()->assertSee('Tiga gunung')->assertSee('Lima gunung')->assertSee('3 dari 5 gunung');
         $this->get('/sertifikat/c/' . Certificate::first()->code)->assertOk()->assertSee('Badge pendaki ini')->assertSee('Tiga gunung');
 

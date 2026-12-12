@@ -19,13 +19,14 @@ use Illuminate\Support\Facades\Storage;
  */
 class BadgeService
 {
-    /** Spelling variants of one mountain in the route list. */
-    private const ALIASES = ['arjuna' => 'arjuno'];
+    public function __construct(private MountainService $mountainList)
+    {
+    }
 
     /**
      * @return array{
      *   stats: array{certificates: int, mountains: int, highest_m: ?int, climb_m: int},
-     *   mountains: string[],
+     *   mountains: array<int, array{name: string, count: int, slug: ?string}>,
      *   badges: array<int, array{key: string, icon: string, name: string, how: string, earned: bool, progress: ?string}>
      * }
      */
@@ -34,7 +35,7 @@ class BadgeService
         $certificates = Certificate::query()
             ->where('user_id', $user->getKey())
             ->where('status', Certificate::APPROVED)
-            ->with('route:id,name,elevation_gain_m,route_coordinates,gpx_file_path,updated_at')
+            ->with('route:id,name,elevation_gain_m,narrative_text,route_coordinates,gpx_file_path,updated_at')
             ->orderBy('hiked_on')
             ->get();
 
@@ -42,8 +43,11 @@ class BadgeService
         $highest = null;
         $climb = 0;
         foreach ($certificates as $certificate) {
-            $name = $this->mountainName($certificate->mountain_name ?? $certificate->route?->name ?? $certificate->route_name);
-            $mountains[$this->mountainKey($name)] ??= $name;
+            // One badge per mountain; hiking it again raises its count. Only mountains in the route list link to a page.
+            $name = $this->mountainList->nameOf($certificate->mountain_name ?? $certificate->route?->name ?? $certificate->route_name);
+            $slug = $this->mountainList->slugOf($name);
+            $mountains[$slug] ??= ['name' => $name, 'count' => 0, 'slug' => $this->mountainList->find($slug) ? $slug : null];
+            $mountains[$slug]['count']++;
 
             if ($route = $certificate->route) {
                 $climb += (int) round((float) $route->elevation_gain_m);
@@ -85,30 +89,18 @@ class BadgeService
         return ['key' => $key, 'icon' => $icon, 'name' => $name, 'how' => $how, 'earned' => $earned, 'progress' => $earned ? null : $progress];
     }
 
-    /** "Mt. Merbabu via Selo" and "Gunung Merbabu via Wekas" are both "Gunung Merbabu". */
-    public function mountainName(string $routeName): string
-    {
-        $name = trim(preg_split('/\s+(via|ke)\s+/iu', trim($routeName), 2)[0]);
-        $name = preg_replace('/^(mt\.?|mount|gn\.?|gunung)\s+/iu', 'Gunung ', $name);
-        foreach (self::ALIASES as $from => $to) {
-            $name = preg_replace('/\b' . preg_quote($from, '/') . '\b/iu', ucfirst($to), $name);
-        }
-
-        return $name;
-    }
-
-    private function mountainKey(string $mountainName): string
-    {
-        return mb_strtolower(preg_replace('/^gunung\s+/iu', '', $mountainName));
-    }
-
     /**
-     * Highest point of a listed route in metres. The stored track usually has no
-     * elevation, so the route's GPX file is read once and the result cached until
-     * the route changes. Null when neither carries a believable elevation.
+     * Highest point of a listed route in metres: the figure the route page itself
+     * shows (from the route narrative) when there is one. Otherwise the stored track,
+     * and last the route's GPX file, read once and cached until the route changes.
+     * Null when none of them carries a believable elevation.
      */
     public function topOfRoute(HikingRoute $route): ?int
     {
+        if ($route->max_elevation_m) {
+            return $route->max_elevation_m;
+        }
+
         $key = 'route-top:' . $route->getKey() . ':' . ($route->updated_at?->timestamp ?? 0);
         $top = Cache::remember($key, now()->addDays(30), function () use ($route) {
             $top = $this->topOf((array) $route->route_coordinates);

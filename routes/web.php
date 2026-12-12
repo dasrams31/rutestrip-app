@@ -51,6 +51,10 @@ Route::middleware('throttle:20,1,app-download')->group(function () {
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
+// Mountains: a view over the route list (MountainService), one page per mountain.
+Route::get('/gunung', [\App\Http\Controllers\MountainController::class, 'index'])->name('mountains.index');
+Route::get('/gunung/{mountain}', [\App\Http\Controllers\MountainController::class, 'show'])->where('mountain', '[a-z0-9-]+')->name('mountains.show');
+
 // GPX upload (single & batch): the pages are public (guests are asked to log in),
 // submitting requires a logged-in user and is rate limited. The uploader is recorded.
 Route::get('/routes/create', [RouteController::class, 'create'])->name('routes.create');

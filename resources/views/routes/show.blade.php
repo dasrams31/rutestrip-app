@@ -120,6 +120,12 @@
                 <span><span class="sr-only">{{ __('Tingkat kesulitan') }}:</span> {{ __($route->difficulty_level) }}</span>
             </p>
             <h1 class="rs-display mt-2 uppercase text-[clamp(2.25rem,9vw,4.5rem)] leading-[0.92] [text-wrap:balance] max-w-4xl break-words">{{ $route->name }}</h1>
+            @php
+                $mountainOfRoute = app(\App\Services\MountainService::class)->find(app(\App\Services\MountainService::class)->slugOf($route->name));
+            @endphp
+            @if($mountainOfRoute && $mountainOfRoute['routes'] > 1)
+            <p class="mt-2"><a href="{{ route('mountains.show', $mountainOfRoute['slug']) }}" class="inline-flex items-center min-h-[44px] font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">{{ __('Bandingkan :count jalur :name', ['count' => $mountainOfRoute['routes'], 'name' => $mountainOfRoute['name']]) }}</a></p>
+            @endif
             <p class="mt-3 max-w-2xl text-[#d1fae5] leading-relaxed">{{ __($route->difficulty_hint) }}</p>
             <p class="mt-1 text-sm text-[#b7cfc4] break-words">{{ __('Diunggah oleh') }} <span class="font-semibold text-white">{{ $route->uploader_name }}</span> {{ __('pada') }} {{ $route->created_at->translatedFormat('d M Y') }}</p>
 

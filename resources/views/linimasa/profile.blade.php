@@ -82,10 +82,21 @@
             <h3 class="mt-6 font-bold text-rs-ink">{{ __('Badge') }}</h3>
             <div class="mt-3">@include('certificates._badges', ['badges' => $profile['is_me'] ? $hiking['badges'] : $earned, 'locked' => $profile['is_me']])</div>
 
-            <h3 class="mt-6 font-bold text-rs-ink">{{ __('Gunung yang sudah didaki') }}</h3>
-            <ul class="mt-3 flex flex-wrap gap-2">
+            <h3 class="mt-6 font-bold text-rs-ink">{{ __('Badge gunung') }}</h3>
+            <ul class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @foreach($hiking['mountains'] as $mountain)
-                <li class="rs-chip rs-chip-plain">{{ $mountain }}</li>
+                <li class="rs-card rs-badge-earned p-3 sm:p-4 flex items-center gap-3 min-w-0">
+                    <span class="rs-badge-mark" aria-hidden="true"><x-icon name="mountain" class="w-6 h-6" /></span>
+                    <span class="min-w-0">
+                        <span class="block font-bold text-rs-ink leading-tight [overflow-wrap:anywhere]">
+                            @if($mountain['slug'])<a href="{{ route('mountains.show', $mountain['slug']) }}" class="underline decoration-rs-z7/40 underline-offset-4 hover:decoration-rs-z7">{{ $mountain['name'] }}</a>@else{{ $mountain['name'] }}@endif
+                        </span>
+                        <span class="block text-sm text-rs-muted leading-snug">{{ $mountain['count'] > 1 ? __('Didaki :count kali', ['count' => $mountain['count']]) : __('Didaki 1 kali') }}</span>
+                    </span>
+                    @if($mountain['count'] > 1)
+                    <span class="ml-auto rs-display rs-num text-2xl text-rs-z9 leading-none" aria-hidden="true">×{{ $mountain['count'] }}</span>
+                    @endif
+                </li>
                 @endforeach
             </ul>
             <p class="mt-4 text-sm rs-muted leading-relaxed">{{ __('Dihitung dari sertifikat pendakian yang sudah ditinjau admin.') }}

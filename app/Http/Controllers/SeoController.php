@@ -65,7 +65,11 @@ class SeoController extends Controller
                 ['loc' => url('/'), 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => null],
                 ['loc' => route('routes.index'), 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => null],
                 ['loc' => route('architecture'), 'priority' => '0.3', 'changefreq' => 'monthly', 'lastmod' => null],
+                ['loc' => route('mountains.index'), 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => null],
             ];
+            foreach (app(\App\Services\MountainService::class)->all() as $mountain) {
+                $urls[] = ['loc' => route('mountains.show', $mountain['slug']), 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => null];
+            }
 
             HikingRoute::query()->orderBy('id')->get(['id', 'name', 'updated_at'])->each(function (HikingRoute $route) use (&$urls) {
                 $urls[] = [

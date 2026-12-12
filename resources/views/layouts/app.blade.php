@@ -462,6 +462,7 @@
         $footerLinks = [
             [route('search.index'), __('Cari Rute')],
             [route('routes.index'), __('Semua Rute')],
+            [route('mountains.index'), __('Gunung dan bukit')],
             [$webchatUrl, __('RuteStrip AI Chat')],
             [route('routes.create'), __('Upload GPX')],
             [route('certificates.index'), __('Sertifikat pendakian')],

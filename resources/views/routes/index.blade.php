@@ -50,6 +50,7 @@
     ])
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <p class="mb-6"><a href="{{ route('mountains.index') }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat per gunung: bandingkan semua jalur di satu gunung') }}</a></p>
         {{-- One segmented row (fits 360 px): which GPX files to show. --}}
         <nav class="flex flex-col min-[480px]:flex-row min-[480px]:items-center gap-2" aria-label="{{ __('Status file GPX') }}">
             <span class="text-sm font-semibold text-rs-muted">{{ __('Status file GPX') }}</span>
