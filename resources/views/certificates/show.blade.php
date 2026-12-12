@@ -10,6 +10,8 @@
     $n = fn ($v, $d = 0) => number_format((float) $v, $d, $isEn ? '.' : ',', $isEn ? ',' : '.');
     $url = route('certificates.show', $certificate);
     $shown = preg_replace('#^https?://#', '', $url);
+    // Print only: long text gets the tighter layout (see .is-tight).
+    $tight = mb_strlen($certificate->hiker_name) > 22 || mb_strlen($certificate->route_name) > 34 || mb_strlen((string) $certificate->quote) > 90;
 @endphp
 
 @section('content')
@@ -18,15 +20,40 @@
     .rs-cert { background: #fbfaf5; border: 10px solid #053b30; outline: 1px solid #053b30; outline-offset: -18px; color: #14261f; }
     .rs-cert-name { font-size: clamp(2.25rem, 7vw, 4.25rem); line-height: .95; }
     .rs-cert-route { font-size: clamp(1.5rem, 4.2vw, 2.5rem); line-height: 1; }
+    /* Print: the certificate alone, always on one A4 landscape page. The layout is written out
+       here in millimetres and points instead of relying on the screen breakpoints, which browsers
+       apply differently to paper. Everything else on the page is removed, not just hidden, so it
+       cannot push a second page. */
     @media print {
         @page { size: A4 landscape; margin: 8mm; }
-        body * { visibility: hidden !important; }
-        .rs-cert, .rs-cert * { visibility: visible !important; }
-        .rs-cert { position: absolute; left: 0; top: 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; }
+        body > *:not(main), main > *:not(.rs-app), .rs-cert-page > *:not(.rs-cert) { display: none !important; }
+        main, .rs-app, .rs-cert-page { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; background: #fff !important; }
+        .rs-cert {
+            box-sizing: border-box; width: 281mm; height: 193mm; overflow: hidden; padding: 11mm 13mm !important;
+            border-width: 3mm; outline-offset: -5.5mm; display: flex; flex-direction: column;
+            break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .rs-cert-body { display: grid !important; grid-template-columns: 1fr; gap: 9mm !important; align-items: center; flex: 1 1 auto; min-height: 0; margin-top: 5mm !important; }
+        .rs-cert-body.has-photo { grid-template-columns: 7fr 5fr; }
+        .rs-cert-body > * { grid-column: auto !important; min-width: 0; }
+        .rs-cert-body figure img { width: 100%; height: 108mm; max-height: 108mm !important; object-fit: cover; }
+        .rs-cert-name { font-size: 40pt; }
+        .rs-cert-route { font-size: 21pt; }
+        .rs-cert-text > * { margin-top: 3mm !important; }
+        .rs-cert-text > .rs-cert-name, .rs-cert-text > .rs-cert-route { margin-top: 0 !important; }
+        .rs-cert-text > dl { margin-top: 5mm !important; padding-top: 3mm !important; }
+        /* Long name, route or quote: smaller type so the three still fit above the footer. */
+        .rs-cert.is-tight .rs-cert-name { font-size: 27pt; }
+        .rs-cert.is-tight .rs-cert-route { font-size: 16pt; }
+        .rs-cert.is-tight blockquote { font-size: 10.5pt; }
+        .rs-cert.is-tight .rs-cert-text > dl dd { font-size: 17pt; }
+        .rs-cert.is-tight .rs-cert-body { margin-top: 3mm !important; }
+        .rs-cert-foot { margin-top: 4mm !important; padding-top: 3mm !important; font-size: 9pt; }
     }
 </style>
 <div class="rs-app">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div class="rs-cert-page max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         @unless($certificate->isApproved())
         <section class="rs-card p-5 sm:p-7 mb-8" role="status">
             <h1 class="rs-display uppercase text-3xl text-rs-z9 leading-none">
@@ -48,7 +75,7 @@
             <img src="{{ $certificate->photoUrl() }}" alt="{{ __('Foto yang kamu kirim') }}" class="mt-5 w-full max-w-md rounded-lg border border-rs-line">
         </section>
         @else
-        <article class="rs-cert p-7 sm:p-12" aria-labelledby="cert-title">
+        <article class="rs-cert {{ $tight ? 'is-tight' : '' }} p-7 sm:p-12" aria-labelledby="cert-title">
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <p class="flex items-center gap-3">
                     <img src="{{ asset('images/icons/icon-192.png') }}" alt="" width="44" height="44" class="w-11 h-11 rounded-lg">
@@ -57,8 +84,8 @@
                 <p class="text-sm text-right"><span class="block text-[#4b5d55]">{{ __('Kode sertifikat') }}</span><span class="rs-num font-bold text-[#053b30]">{{ $certificate->code }}</span></p>
             </header>
 
-            <div class="mt-8 sm:mt-10 grid grid-cols-1 {{ $certificate->photo_public ? 'md:grid-cols-12' : '' }} gap-8 items-center">
-                <div class="{{ $certificate->photo_public ? 'md:col-span-7' : '' }} min-w-0">
+            <div class="rs-cert-body {{ $certificate->photo_public ? 'has-photo' : '' }} mt-8 sm:mt-10 grid grid-cols-1 {{ $certificate->photo_public ? 'md:grid-cols-12' : '' }} gap-8 items-center">
+                <div class="rs-cert-text {{ $certificate->photo_public ? 'md:col-span-7' : '' }} min-w-0">
                     <p id="cert-title" class="rs-display uppercase tracking-wide text-xl sm:text-2xl text-[#047857] leading-none">{{ __('Sertifikat pendakian') }}</p>
                     <p class="mt-6 text-[#4b5d55]">{{ __('Diberikan kepada') }}</p>
                     <p class="rs-display uppercase rs-cert-name text-[#053b30] [overflow-wrap:anywhere]">{{ $certificate->hiker_name }}</p>
@@ -92,7 +119,7 @@
                 @endif
             </div>
 
-            <footer class="mt-8 sm:mt-10 border-t border-[#dcd8c9] pt-4 text-sm text-[#4b5d55] leading-relaxed">
+            <footer class="rs-cert-foot mt-8 sm:mt-10 border-t border-[#dcd8c9] pt-4 text-sm text-[#4b5d55] leading-relaxed">
                 <p>{{ __('Diterbitkan RuteStrip pada :date, berdasarkan foto pendakian yang dikirim pendaki dan ditinjau admin. Kenang-kenangan, bukan dokumen resmi pengelola gunung.', ['date' => $certificate->reviewed_at?->translatedFormat('j F Y')]) }}</p>
                 <p class="mt-1">{{ __('Cek keaslian') }}: <span class="font-semibold text-[#053b30] break-all">{{ $shown }}</span></p>
             </footer>
