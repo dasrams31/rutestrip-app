@@ -114,8 +114,8 @@ with 401, 403, 404, 422 or 429.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/feed?scope=following\|all&cursor=` | `following` (default): my posts and those of people I follow. `all`: everyone. Stories are never in the feed. Newest first. 60/min. |
-| GET | `/stories` | Active stories of me and the people I follow: `{"data": [{"author": {id, name, bio}, "items": [Post, ...]}]}`. My group first, then the author with the newest story; items oldest first. |
+| GET | `/feed?scope=following\|all&cursor=` | `following` (default): my posts, those of people I follow, and the official AI account (`ai@rutestrip.ai.id`, shown to everyone whether followed or not). `all`: everyone. Stories are never in the feed. Newest first. 60/min. |
+| GET | `/stories` | Active stories of me, the people I follow, and the official AI account: `{"data": [{"author": {id, name, bio}, "items": [Post, ...]}]}`. My group first, then the author with the newest story; items oldest first. |
 | POST | `/posts` | Multipart: `type`, `body?` (max 2000), `photo?` (JPEG, PNG or WebP by content, max 8 MB), `track?` (JSON string, `[[lat, lng], ...]`), `stats?` (JSON string), `place?` (JSON string, `label` max 80), `route_id?`, `client_id?` (max 40, `A-Z a-z 0-9 . _ : -`). `status` needs `body` or `place`; `photo` needs `photo`; `recording` needs a `track` of at least 2 points; `story` needs `photo` or `body` and expires 24 h later. Photos are re-encoded to JPEG (longest side 1600 px, quality 82, EXIF removed) under a random name in `storage/app/public/posts`. Tracks are thinned to 600 points. 201 with the Post; the same `client_id` from the same account returns the first post with 200 (422 on `client_id` when that post was deleted since). 10/min and 30/day per account (429 with `Retry-After`). |
 | GET | `/posts/{id}` | 404 when deleted (by the owner or an admin) or an expired story. |
 | DELETE | `/posts/{id}` | Owner only (403 otherwise). `{"deleted": true}`. |

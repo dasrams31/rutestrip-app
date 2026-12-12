@@ -28,6 +28,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class SocialService
 {
+    /** Official AI account: its posts show in every timeline, followed or not. */
+    public const OFFICIAL_AI_EMAIL = 'ai@rutestrip.ai.id';
+
     public const PER_PAGE = 20;
 
     public const BODY_MAX = 2000;
@@ -321,21 +324,32 @@ class SocialService
         return Post::visible()->with(['user:id,name,bio', 'route:id,name']);
     }
 
-    /** Feed: following = me + people I follow, or all. Stories are never in the feed. */
+    /**
+     * Feed: following = me + people I follow + the official AI account (shown to
+     * everyone, followed or not), or all. Stories are never in the feed.
+     */
     public function feed(User $user, string $scope, ?string $cursor): array
     {
         $query = $this->postQuery()->where('type', '!=', 'story');
         if ($scope !== 'all') {
             $query->where(fn ($q) => $q->where('user_id', $user->id)
-                ->orWhereIn('user_id', DB::table('follows')->select('followed_id')->where('follower_id', $user->id)));
+                ->orWhereIn('user_id', DB::table('follows')->select('followed_id')->where('follower_id', $user->id))
+                ->orWhereIn('user_id', $this->officialAiIds()));
         }
 
         return $this->page($query, 'posts.id', 'id', $cursor);
     }
 
+    /** Subquery: the official AI account id, when it exists. */
+    private function officialAiIds()
+    {
+        return DB::table('users')->select('id')->where('email', self::OFFICIAL_AI_EMAIL);
+    }
+
     /**
-     * Active stories of me and the people I follow, grouped by author: mine first,
-     * then the author with the newest story first. Items oldest first.
+     * Active stories of me, the people I follow, and the official AI account,
+     * grouped by author: mine first, then the author with the newest story
+     * first. Items oldest first.
      *
      * @return array<int, array{author: User, items: Collection}>
      */
@@ -343,7 +357,8 @@ class SocialService
     {
         $posts = $this->postQuery()->where('type', 'story')->whereNotNull('expires_at')
             ->where(fn ($q) => $q->where('user_id', $user->id)
-                ->orWhereIn('user_id', DB::table('follows')->select('followed_id')->where('follower_id', $user->id)))
+                ->orWhereIn('user_id', DB::table('follows')->select('followed_id')->where('follower_id', $user->id))
+                ->orWhereIn('user_id', $this->officialAiIds()))
             ->orderBy('id')->limit(500)->get();
 
         return $posts->groupBy('user_id')

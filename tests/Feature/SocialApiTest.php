@@ -220,6 +220,7 @@ class SocialApiTest extends TestCase
         $me       = User::factory()->create();
         $friend   = User::factory()->create();
         $stranger = User::factory()->create();
+        $ai       = User::factory()->create(['email' => SocialService::OFFICIAL_AI_EMAIL]);
         DB::table('follows')->insert(['follower_id' => $me->id, 'followed_id' => $friend->id, 'created_at' => now()]);
 
         $mine     = $this->makePost($me);
@@ -227,13 +228,15 @@ class SocialApiTest extends TestCase
         $other    = $this->makePost($stranger);
         $this->makePost($friend, ['type' => 'story', 'expires_at' => now()->addHours(5)]);
         $this->makePost($friend, ['body' => 'dihapus'])->delete();
+        // The official AI account shows in the following feed without a follow.
+        $aiPost = $this->makePost($ai, ['body' => 'info jalur hari ini']);
 
         $this->signedIn($me);
         $ids = collect($this->getJson('/api/v1/feed')->assertOk()->assertJsonPath('next_cursor', null)->json('data'))->pluck('id')->all();
-        $this->assertSame([$friends->id, $mine->id], $ids);
+        $this->assertSame([$aiPost->id, $friends->id, $mine->id], $ids);
 
         $all = collect($this->getJson('/api/v1/feed?scope=all')->json('data'))->pluck('id')->all();
-        $this->assertSame([$other->id, $friends->id, $mine->id], $all);
+        $this->assertSame([$aiPost->id, $other->id, $friends->id, $mine->id], $all);
 
         // 25 more posts: 20 on the first page, the rest after the cursor, no overlap.
         for ($i = 0; $i < 25; $i++) {
@@ -243,7 +246,7 @@ class SocialApiTest extends TestCase
         $this->assertCount(20, $page1->json('data'));
         $this->assertNotNull($cursor = $page1->json('next_cursor'));
         $page2 = $this->getJson('/api/v1/feed?cursor=' . urlencode($cursor))->assertOk()->assertJsonPath('next_cursor', null);
-        $this->assertCount(7, $page2->json('data'));
+        $this->assertCount(8, $page2->json('data'));
         $this->assertEmpty(array_intersect(collect($page1->json('data'))->pluck('id')->all(), collect($page2->json('data'))->pluck('id')->all()));
     }
 
