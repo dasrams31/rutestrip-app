@@ -20,6 +20,7 @@ class AdminNav
             ['key' => 'dashboard', 'href' => route('admin.dashboard'), 'label' => __('Dataset')],
             ['key' => 'users', 'href' => route('admin.users.index'), 'label' => __('Pengguna')],
             ['key' => 'activity', 'href' => route('admin.activity'), 'label' => __('Aktivitas')],
+            ['key' => 'visitors', 'href' => route('admin.visitors'), 'label' => __('Pengunjung')],
             ['key' => 'logs', 'href' => route('admin.logs'), 'label' => __('Log')],
             ['key' => 'moderation', 'href' => route('admin.moderation'), 'label' => __('Moderasi'), 'count' => $reports,
                 'count_label' => __(':count laporan menunggu', ['count' => $reports])],

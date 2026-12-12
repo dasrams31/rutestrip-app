@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\SsoBridge::class);
         // Site language (?lang= > rs_lang > users.locale > id), after SsoBridge so the SSO user counts.
         $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
+        // Page views for /admin/pengunjung, last so the SSO user and admins are known.
+        $middleware->web(append: [\App\Http\Middleware\TrackVisit::class]);
         $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

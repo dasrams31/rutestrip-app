@@ -145,6 +145,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/uji-kegunaan', [UsabilityTestController::class, 'index'])->name('usability');
     Route::get('/uji-kegunaan/export', [UsabilityTestController::class, 'export'])->name('usability.export');
     Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityController::class, 'index'])->name('activity');
+    Route::get('/pengunjung', [\App\Http\Controllers\Admin\AdminVisitorController::class, 'index'])->name('visitors');
     Route::get('/log', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('logs');
     Route::get('/moderasi', [\App\Http\Controllers\Admin\AdminModerationController::class, 'index'])->name('moderation');
     Route::delete('/moderasi/{message}', [\App\Http\Controllers\Admin\AdminModerationController::class, 'destroy'])->whereNumber('message')->name('moderation.destroy');
