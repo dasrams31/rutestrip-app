@@ -2416,5 +2416,7 @@
     "Video gagal direkam di browser ini.": "The video could not be recorded in this browser.",
     "Rencana pendakian di tiap jalur: jam berangkat, jam balik paling lambat, dan daftar bawaan.": "A hike plan on every trail: start time, latest turnaround time and a packing list.",
     "Medan 3D di tiap jalur, bisa direkam jadi video.": "3D terrain on every trail, which you can record as a video.",
-    "Pendaki juga bisa mengisi jam rencana tiba di basecamp. Kalau jam itu lewat dan berbagi lokasi belum dihentikan, halaman lacak menampilkan peringatan.": "The hiker can also set the time they plan to be back at basecamp. If that time passes and sharing has not been stopped, the tracking page shows a warning."
+    "Pendaki juga bisa mengisi jam rencana tiba di basecamp. Kalau jam itu lewat dan berbagi lokasi belum dihentikan, halaman lacak menampilkan peringatan.": "The hiker can also set the time they plan to be back at basecamp. If that time passes and sharing has not been stopped, the tracking page shows a warning.",
+    "Masuk atau daftar dulu untuk mengunduh file GPX. Gratis.": "Sign in or create an account first to download the GPX file. It is free.",
+    "Perlu masuk atau daftar dulu untuk mengunduh GPX.": "You need to sign in or create an account to download the GPX."
 }

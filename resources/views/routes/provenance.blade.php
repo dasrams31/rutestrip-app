@@ -57,6 +57,7 @@
                 <a href="{{ route('routes.provenance.download-version', [$route, $active]) }}" class="rs-btn w-full sm:w-auto self-start">
                     <x-icon name="arrow-up" class="w-5 h-5 rotate-180" /> {{ __('Unduh GPX yang dipakai') }}
                 </a>
+                @guest<p class="text-sm rs-muted">{{ __('Perlu masuk atau daftar dulu untuk mengunduh GPX.') }}</p>@endguest
                 @endif
             </div>
         </section>

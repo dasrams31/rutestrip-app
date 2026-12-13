@@ -78,9 +78,29 @@ class ProvenanceFeatureTest extends TestCase
     {
         [$route, $version] = $this->makeRouteWithVersion();
 
-        $this->get(route('routes.provenance.download-version', [$route, $version]))
+        $this->actingAs(User::factory()->create())
+            ->get(route('routes.provenance.download-version', [$route, $version]))
             ->assertOk()
             ->assertDownload('test-route-v1.gpx');
+    }
+
+    public function test_guest_must_sign_in_before_downloading_gpx(): void
+    {
+        [$route, $version] = $this->makeRouteWithVersion();
+
+        $this->get(route('routes.provenance.download-version', [$route, $version]))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('url.intended', route('routes.show', $route))
+            ->assertSessionHas('warning');
+
+        // The login page says why, and the route page tells guests up front.
+        $this->followingRedirects()
+            ->get(route('routes.provenance.download-version', [$route, $version]))
+            ->assertOk()
+            ->assertSee('Masuk atau daftar dulu untuk mengunduh file GPX');
+
+        $this->get(route('routes.show', $route))
+            ->assertSee('Perlu masuk atau daftar dulu untuk mengunduh GPX');
     }
 
     public function test_renders_and_exports_paper_readiness_checker(): void

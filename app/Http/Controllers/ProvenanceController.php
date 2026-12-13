@@ -180,9 +180,21 @@ class ProvenanceController extends Controller
         ]);
     }
 
-    public function downloadVersion(HikingRoute $route, GpxVersion $version): BinaryFileResponse
+    /**
+     * GPX files are for signed-in users. A guest is sent to the login page and
+     * comes back to the route page afterwards (login and registration both use
+     * redirect()->intended()), where the download button now works.
+     */
+    public function downloadVersion(Request $request, HikingRoute $route, GpxVersion $version): BinaryFileResponse|RedirectResponse
     {
         $this->authorizeRouteVersion($route, $version);
+
+        if (! Auth::check()) {
+            $request->session()->put('url.intended', route('routes.show', $route));
+
+            return redirect()->route('login')
+                ->with('warning', __('Masuk atau daftar dulu untuk mengunduh file GPX. Gratis.'));
+        }
 
         abort_unless(Storage::disk('public')->exists($version->gpx_file_path), 404, 'File GPX tidak ditemukan.');
 

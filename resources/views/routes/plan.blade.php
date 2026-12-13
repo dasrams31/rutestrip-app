@@ -238,6 +238,7 @@
                     <p class="font-semibold">{{ __('Simpan jalurnya di HP') }}</p>
                     <p class="mt-1 rs-muted">{{ __('Di gunung sinyal sering hilang. Unduh file GPX sekarang, selagi masih ada internet.') }}</p>
                     <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Unduh GPX') }}</a>
+                    @guest<p class="text-sm rs-muted">{{ __('Perlu masuk atau daftar dulu untuk mengunduh GPX.') }}</p>@endguest
                 </li>
                 @endif
                 <li class="py-3">

@@ -659,6 +659,7 @@
                     </div>
                     <div class="flex flex-col gap-2">
                         <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="rs-btn-ghost rs-btn-sm">{{ __('Unduh file GPX') }}</a>
+                        @guest<p class="text-sm rs-muted">{{ __('Perlu masuk atau daftar dulu untuk mengunduh GPX.') }}</p>@endguest
                         <a href="{{ route('routes.provenance', $route) }}" class="inline-flex items-center justify-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat riwayat versi') }}</a>
                     </div>
                     @else
