@@ -1,13 +1,35 @@
 <?php
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+/**
+ * MustVerifyEmail: a new account gets the "confirm your email" message (Registered event).
+ * Nothing on the site is closed to an unverified account; Settings shows the state.
+ */
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use HasFactory, Notifiable;
+
+    /** Emails are written in the language the account uses on the site. */
+    public function preferredLocale(): string
+    {
+        return app(\App\Services\SsoService::class)->normalizeLocale($this->locale);
+    }
+
+    /** A mail server that is down must not break sign-up: the link can be sent again from Settings. */
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            parent::sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
 
     protected $fillable = [
         'name',

@@ -174,6 +174,16 @@ Route::middleware('guest')->group(function () {
     Route::get('/admin/login', [AuthController::class, 'showAdminLoginForm'])->name('admin.login');
     Route::post('/admin/login', [AuthController::class, 'adminLogin'])->name('admin.login.submit');
 });
+// Account emails. Not in the guest group: the links are opened from a mail app, where the
+// browser may or may not be signed in. Sending is throttled per address and per minute.
+Route::controller(\App\Http\Controllers\AccountEmailController::class)->group(function () {
+    Route::get('/lupa-sandi', 'forgot')->name('password.request');
+    Route::post('/lupa-sandi', 'sendResetLink')->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-sandi/{token}', 'resetForm')->name('password.reset');
+    Route::post('/reset-sandi', 'reset')->middleware('throttle:10,1')->name('password.update');
+    Route::get('/email/verifikasi/{id}/{hash}', 'verify')->whereNumber('id')->middleware(['signed', 'throttle:20,1'])->name('verification.verify');
+    Route::post('/email/verifikasi/kirim', 'resendVerification')->middleware(['auth', 'throttle:3,10'])->name('verification.send');
+});
 // "Masuk dengan Google": 404 until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
 // Not in the guest group: the Android app opens these in the phone's browser (?app=),
 // where somebody may already be signed in. Without ?app= a signed-in visitor goes to the dashboard.

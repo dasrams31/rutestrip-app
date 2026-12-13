@@ -95,6 +95,15 @@
                         @error('email')
                             <p id="email-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
                         @enderror
+                        {{-- The resend button belongs to the form #verify-resend below (forms cannot be nested). --}}
+                        @if ($user->hasVerifiedEmail())
+                            <p id="email-state" class="rs-hint">{{ __('Email sudah diverifikasi.') }}</p>
+                        @else
+                            <p id="email-state" class="rs-hint">
+                                {{ __('Email belum diverifikasi.') }}
+                                <button type="submit" form="verify-resend" class="inline-flex items-center min-h-[44px] font-semibold text-[#047857] underline decoration-2 underline-offset-4">{{ __('Kirim email verifikasi') }}</button>
+                            </p>
+                        @endif
                     </div>
 
                     {{-- Bio on the Linimasa profile (/u/{id}): one line of plain text. --}}
@@ -111,6 +120,7 @@
 
                     <button type="submit" class="rs-btn w-full sm:w-auto">{{ __('account.settings.save_profile') }}</button>
                 </form>
+                <form method="POST" action="{{ route('verification.send') }}" id="verify-resend">@csrf</form>
             </section>
 
             {{-- Password --}}

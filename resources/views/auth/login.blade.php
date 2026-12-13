@@ -33,10 +33,13 @@
             @enderror
         </div>
 
-        <label class="flex items-center gap-3 min-h-[44px] cursor-pointer">
-            <input type="checkbox" name="remember" value="1" class="rs-check" @checked(old('remember'))>
-            <span class="text-[0.9375rem]">{{ __('account.login.remember') }}</span>
-        </label>
+        <div class="flex flex-wrap items-center justify-between gap-x-6">
+            <label class="flex items-center gap-3 min-h-[44px] cursor-pointer">
+                <input type="checkbox" name="remember" value="1" class="rs-check" @checked(old('remember'))>
+                <span class="text-[0.9375rem]">{{ __('account.login.remember') }}</span>
+            </label>
+            <a href="{{ route('password.request') }}" class="inline-flex items-center min-h-[44px] text-[0.9375rem] font-semibold text-[#047857] underline decoration-2 underline-offset-4 hover:text-[#053b30]">{{ __('Lupa kata sandi?') }}</a>
+        </div>
 
         <button type="submit" class="rs-sign w-full text-base">
             <x-icon name="login" class="w-5 h-5" /> {{ __('account.login.submit') }}
