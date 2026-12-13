@@ -99,7 +99,9 @@ Route::get('/routes', [RouteController::class, 'index'])->name('routes.index');
 Route::get('/routes/{route}', [RouteController::class, 'show'])->name('routes.show');
 Route::get('/routes/{route}/provenance', [ProvenanceController::class, 'show'])->name('routes.provenance');
 Route::get('/routes/{route}/provenance/{version}/download', [ProvenanceController::class, 'downloadVersion'])->name('routes.provenance.download-version');
-Route::get('/routes/{route}/similar', [RouteController::class, 'similarRoutes'])->name('routes.similar');
+// Day plan for a route (schedule, turnaround time, forecast, packing list). The plan is the query string.
+Route::get('/routes/{route}/rencana', [\App\Http\Controllers\TripPlanController::class, 'show'])->name('routes.plan');
+Route::get('/routes/{route}/similar',[RouteController::class, 'similarRoutes'])->name('routes.similar');
 // Route page extras: lazily fetched live conditions (external APIs, cached) and
 // "log in to review" redirect that remembers the route page.
 Route::get('/routes/{route}/conditions', [RouteConditionsController::class, 'show'])

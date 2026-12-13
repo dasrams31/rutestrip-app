@@ -158,6 +158,8 @@
             {{-- Likes work without login (guests use the rs_vid cookie). --}}
             <div class="mt-5 flex flex-wrap items-center gap-2"
                  x-data="likeWidget(@js(route('routes.like.toggle', $route)), @js((bool) $likedByViewer), @js($route->likes_count))">
+                {{-- The one next step from this page: turn the route into a day plan (routes.plan). --}}
+                <a href="{{ route('routes.plan', $route) }}" id="plan-link" rel="nofollow" class="rs-sign w-full sm:w-auto">{{ __('Buat rencana pendakian') }}</a>
                 <form action="{{ route('routes.like.toggle', $route) }}" method="POST" @submit.prevent="toggle()">
                     @csrf
                     <input type="hidden" name="liked" value="{{ $likedByViewer ? 0 : 1 }}" :value="liked ? 0 : 1">

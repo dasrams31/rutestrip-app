@@ -1,0 +1,196 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\HikingRoute;
+use App\Models\TrailReport;
+use App\Models\User;
+use App\Services\TripPlanService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** "Rencana pendakian": GET /routes/{route}/rencana (TripPlanService, TripPlanController). */
+class TripPlanTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.python.auto_index' => false]);
+        Carbon::setTestNow(Carbon::parse('2026-12-13 09:00', 'Asia/Jakarta'));
+    }
+
+    private function route(array $extra = []): HikingRoute
+    {
+        return HikingRoute::create($extra + [
+            'name' => 'Mt. Merbabu via Selo', 'gpx_file_path' => 'gpx_files/test.gpx', 'distance_km' => 11.1,
+            'elevation_gain_m' => 1424, 'naismith_duration_hour' => 4.0,
+            'narrative_text' => 'Jalur dengan ketinggian dari 1800m hingga 3142m.',
+            'route_coordinates' => [[-7.45, 110.43, 1800], [-7.44, 110.44, 3142]],
+        ]);
+    }
+
+    private function schedule(HikingRoute $route, string $start = '06:00', string $pace = 'cepat'): ?array
+    {
+        return app(TripPlanService::class)->schedule($route, Carbon::parse('2026-12-20', 'Asia/Jakarta'), $start, $pace);
+    }
+
+    public function test_schedule_follows_the_printed_rules(): void
+    {
+        $s = $this->schedule($this->route());
+
+        $this->assertSame(240, $s['up_minutes']);            // Naismith 4 h, pace "cepat"
+        $this->assertSame(160, $s['down_minutes']);          // two thirds of the way up
+        $this->assertSame('10:00', $s['top']->format('H:i'));
+        $this->assertSame('12:40', $s['back']->format('H:i'));
+
+        // Sunset on Java in December is a little before 18:00 WIB, sunrise a little after 05:00.
+        $this->assertSame('Asia/Jakarta', $s['sunset']->timezoneName);
+        $this->assertTrue($s['sunset']->format('H:i') > '17:20' && $s['sunset']->format('H:i') < '18:20', $s['sunset']->format('H:i'));
+        $this->assertTrue($s['sunrise']->format('H:i') > '04:50' && $s['sunrise']->format('H:i') < '05:40', $s['sunrise']->format('H:i'));
+
+        // Turn around so that the way down ends 60 minutes before sunset.
+        $this->assertSame($s['sunset']->copy()->subMinutes(160 + 60)->format('H:i'), $s['turn']->format('H:i'));
+        $this->assertSame($s['turn']->copy()->subMinutes(240)->format('H:i'), $s['latest_start']->format('H:i'));
+        $this->assertGreaterThan(0, $s['spare_minutes']);
+        $this->assertFalse($s['dark_start']);
+    }
+
+    public function test_pace_stretches_the_walk_and_a_late_start_is_flagged(): void
+    {
+        $route = $this->route();
+
+        $this->assertSame(300, $this->schedule($route, '06:00', 'biasa')['up_minutes']);
+        $this->assertSame(360, $this->schedule($route, '06:00', 'santai')['up_minutes']);
+
+        $late = $this->schedule($route, '13:00', 'santai');
+        $this->assertLessThan(0, $late['spare_minutes']);
+        $this->assertTrue($this->schedule($route, '03:30')['dark_start']);
+    }
+
+    public function test_a_route_that_does_not_end_on_a_summit_has_no_way_down(): void
+    {
+        $s = $this->schedule($this->route(['summit_route' => false]));
+
+        $this->assertFalse($s['returns']);
+        $this->assertSame(0, $s['down_minutes']);
+        $this->assertSame($s['top']->format('H:i'), $s['back']->format('H:i'));
+        $this->assertSame($s['sunset']->copy()->subMinutes(60)->format('H:i'), $s['turn']->format('H:i'));
+    }
+
+    public function test_no_walking_time_or_no_coordinates(): void
+    {
+        $this->assertNull($this->schedule($this->route(['naismith_duration_hour' => null])));
+
+        $s = $this->schedule($this->route(['route_coordinates' => null]));
+        $this->assertNull($s['sunset']);
+        $this->assertNull($s['turn']);
+        $this->assertNull($s['spare_minutes']);
+    }
+
+    public function test_wrong_input_falls_back_to_tomorrow_six_oclock_normal_pace(): void
+    {
+        $plans = app(TripPlanService::class);
+
+        foreach ([[null, null, null], ['kemarin', '25:99', 'lari'], ['2026-02-31', '6:00', ''], ['2026-12-01', '06:00:00', 'BIASA'], ['2029-01-01', 'x', 'x']] as $bad) {
+            $in = $plans->input(...$bad);
+            $this->assertSame(['2026-12-14', '06:00', 'biasa'], [$in['date']->format('Y-m-d'), $in['start'], $in['pace']], json_encode($bad));
+        }
+
+        $in = $plans->input('2026-12-13', '04:30', 'santai'); // today is allowed
+        $this->assertSame(['2026-12-13', '04:30', 'santai'], [$in['date']->format('Y-m-d'), $in['start'], $in['pace']]);
+    }
+
+    public function test_packing_list_grows_with_the_route(): void
+    {
+        $plans = app(TripPlanService::class);
+        $low = $this->route(['name' => 'Bukit Kecil', 'naismith_duration_hour' => 1.0, 'narrative_text' => 'ketinggian dari 900m hingga 1200m.']);
+        $high = $this->route(['naismith_duration_hour' => 6.5]);
+
+        $short = $plans->packing($low, $this->schedule($low));
+        $long = $plans->packing($high, $this->schedule($high));
+
+        $this->assertArrayHasKey('lampu', $short);
+        $this->assertArrayNotHasKey('puncak', $short);
+        $this->assertArrayNotHasKey('kemah', $short);
+        $this->assertArrayHasKey('puncak', $long);
+        $this->assertArrayHasKey('kemah', $long);
+    }
+
+    public function test_plan_page_shows_the_schedule_and_can_be_shared(): void
+    {
+        $route = $this->route();
+        $s = $this->schedule($route, '06:00', 'biasa');
+
+        $res = $this->get(route('routes.plan', [$route, 'tanggal' => '2026-12-20', 'mulai' => '06:00', 'tempo' => 'biasa']));
+
+        $res->assertOk()
+            ->assertSee('Rencana pendakian')
+            ->assertSee('Mt. Merbabu via Selo')
+            ->assertSee('Minggu, 20 Desember 2026')
+            ->assertSee('06.00')
+            ->assertSee($s['top']->format('H.i'))
+            ->assertSee($s['turn']->format('H.i'))
+            ->assertSee('id="jam-balik"', false)
+            ->assertSee('data-state="ok"', false)
+            ->assertSee('<meta name="robots" content="noindex, follow"', false)
+            ->assertSee('https://wa.me/?text=', false)
+            ->assertSee(rawurlencode('Jam balik paling lambat: ' .$s['turn']->format('H.i')), false)
+            ->assertSee(rawurlencode('tanggal=2026-12-20'), false)
+            // 20 December is a week ahead: outside the three forecast days.
+            ->assertSee('Prakiraan untuk tanggal ini belum ada.')
+            ->assertSee('Belum ada laporan dalam 60 hari terakhir.')
+            ->assertDontSee('—');
+    }
+
+    public function test_plan_page_warns_about_a_late_start_and_loads_the_forecast_for_near_dates(): void
+    {
+        $route = $this->route();
+
+        $this->get(route('routes.plan', [$route, 'tanggal' => '2026-12-14', 'mulai' => '13:00', 'tempo' => 'santai']))
+            ->assertOk()
+            ->assertSee('data-state="late"', false)
+            ->assertSee('Jam mulai ini terlalu siang.')
+            ->assertSee('planWeather(', false)
+            ->assertDontSee('Prakiraan untuk tanggal ini belum ada.');
+    }
+
+    public function test_plan_page_works_without_any_input_and_for_a_route_without_times(): void
+    {
+        $this->get(route('routes.plan', $this->route()))->assertOk()->assertSee('value="2026-12-14"', false)->assertSee('value="06:00"', false);
+
+        $bare = HikingRoute::create(['name' => 'Jalur Baru', 'gpx_file_path' => 'gpx_files/x.gpx']);
+        $this->get(route('routes.plan', $bare))->assertOk()
+            ->assertSee('Jalur ini belum punya perkiraan waktu')
+            ->assertSee('Daftar bawaan')
+            ->assertDontSee('id="jam-balik"', false);
+    }
+
+    public function test_plan_page_shows_the_latest_approved_trail_report_and_hides_unpublished_routes(): void
+    {
+        $route = $this->route();
+        $user = User::factory()->create();
+        TrailReport::create(['user_id' => $user->id, 'hiking_route_id' => $route->id, 'hiked_on' => '2026-12-10', 'state' => 'caution', 'water' => 'dry', 'note' => 'Jalur licin setelah pos 2, sumber air kering.'])
+            ->forceFill(['status' => TrailReport::APPROVED])->save();
+        TrailReport::create(['user_id' => $user->id, 'hiking_route_id' => $route->id, 'hiked_on' => '2026-12-12', 'state' => 'closed', 'note' => 'Laporan ini belum disetujui admin sama sekali.']);
+
+        $this->get(route('routes.plan', $route))->assertOk()
+            ->assertSee('Perlu hati-hati, sumber air kering.')
+            ->assertSee('Jalur licin setelah pos 2')
+            ->assertDontSee('belum disetujui admin');
+
+        $hidden = $this->route(['name' => 'Jalur Menunggu', 'review_status' => HikingRoute::PENDING]);
+        $this->get('/routes/' . $hidden->id . '/rencana')->assertNotFound();
+    }
+
+    public function test_route_page_links_to_the_plan(): void
+    {
+        $route = $this->route();
+
+        $this->get(route('routes.show', $route))->assertOk()
+            ->assertSee('<a href="' . route('routes.plan', $route) . '" id="plan-link"', false)
+            ->assertSee('Buat rencana pendakian');
+    }
+}
