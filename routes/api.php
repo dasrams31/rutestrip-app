@@ -29,6 +29,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(\App\Http\Middleware\ApiLocale:
         Route::get('/routes/{route}/reviews', [RouteExtrasApiController::class, 'reviews'])->name('routes.reviews');
         Route::get('/routes/{route}/versions', [RouteExtrasApiController::class, 'versions'])->name('routes.versions');
         Route::get('/routes/{route}/trail-reports', [RouteExtrasApiController::class, 'trailReports'])->name('routes.trail-reports');
+        Route::get('/routes/{route}/plan', [RouteExtrasApiController::class, 'plan'])->name('routes.plan');
     });
     // Live conditions call Open-Meteo and Nominatim (cached): same limit as the website endpoint.
     Route::get('/routes/{route}/conditions', [RouteExtrasApiController::class, 'conditions'])

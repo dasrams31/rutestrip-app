@@ -106,6 +106,20 @@ class RouteExtrasApiController extends Controller
         return response()->json($conditions->conditions($route), 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
+    /**
+     * GET /api/v1/routes/{id}/plan?tanggal=2026-12-20&mulai=06:00&tempo=biasa
+     * "Rencana pendakian" for the app: the schedule, packing list and share text of the web
+     * page (routes.plan), already worded in the request language. Nothing is stored.
+     */
+    public function plan(Request $request, HikingRoute $route, \App\Services\TripPlanService $plans): JsonResponse
+    {
+        $input = $plans->input($request->query('tanggal'), $request->query('mulai'), $request->query('tempo'));
+        $schedule = $plans->schedule($route, $input['date'], $input['start'], $input['pace']);
+        $url = route('routes.plan', [$route, 'tanggal' => $input['date']->format('Y-m-d'), 'mulai' => $input['start'], 'tempo' => $input['pace']]);
+
+        return response()->json($plans->present($route, $input, $schedule, $url), 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     /** GET /api/v1/routes/{id}/versions: GPX file history with fingerprints and download links. */
     public function versions(HikingRoute $route): JsonResponse
     {

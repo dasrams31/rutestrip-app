@@ -141,6 +141,117 @@ class TripPlanService
         return $items;
     }
 
+    /**
+     * The plan as ready-to-show text for the app (GET /api/v1/routes/{id}/plan), in the
+     * request language. Same rows, same wording and same clock format as the web page
+     * (resources/views/routes/plan.blade.php): change one, change the other.
+     */
+    public function present(HikingRoute $route, array $input, ?array $schedule, string $planUrl): array
+    {
+        $locale = app()->getLocale();
+        $clock = fn (?Carbon $time) => $time?->format($locale === 'en' ? 'H:i' : 'H.i');
+        $span = fn (int $minutes) => __(':h j :m mnt', ['h' => intdiv(abs($minutes), 60), 'm' => abs($minutes) % 60]);
+        $dateText = $input['date']->copy()->locale($locale)->translatedFormat('l, j F Y');
+        $returns = $schedule['returns'] ?? true;
+
+        $share = [__('Rencana pendakian :name', ['name' => $route->name]), $dateText];
+        $out = null;
+        if ($schedule) {
+            $top = $clock($schedule['top']);
+            $rows = [
+                ['kind' => 'start', 'time' => $clock($schedule['start']), 'label' => __('Mulai jalan dari basecamp'), 'detail' => null],
+                ['kind' => 'top', 'time' => $top, 'label' => $returns ? __('Perkiraan tiba di puncak') : __('Perkiraan tiba di ujung jalur'),
+                    'detail' => __('jalan :t', ['t' => $span($schedule['up_minutes'])])],
+            ];
+            $share[] = __('Mulai dari basecamp: :t', ['t' => $clock($schedule['start'])]);
+            $share[] = $returns ? __('Perkiraan tiba di puncak: :t', ['t' => $top]) : __('Perkiraan tiba di ujung jalur: :t', ['t' => $top]);
+            if ($returns) {
+                $rows[] = ['kind' => 'back', 'time' => $clock($schedule['back']), 'label' => __('Perkiraan tiba lagi di basecamp kalau langsung turun'),
+                    'detail' => __('turun :t', ['t' => $span($schedule['down_minutes'])])];
+                $share[] = __('Perkiraan tiba lagi di basecamp: :t', ['t' => $clock($schedule['back'])]);
+            }
+            if ($returns && $schedule['turn']) {
+                $rows[] = ['kind' => 'turn', 'time' => $clock($schedule['turn']), 'label' => __('Jam balik paling lambat.'),
+                    'detail' => __('Di mana pun kamu berada pada jam ini, turun. Walau puncak sudah dekat.')];
+                $share[] = __('Jam balik paling lambat: :t', ['t' => $clock($schedule['turn'])]);
+            }
+            if ($schedule['sunset']) {
+                $rows[] = ['kind' => 'sunset', 'time' => $clock($schedule['sunset']), 'label' => __('Matahari terbenam'),
+                    'detail' => __('terbit :t', ['t' => $clock($schedule['sunrise'])])];
+            }
+
+            $status = null;
+            if ($schedule['spare_minutes'] !== null) {
+                $latest = $clock($schedule['latest_start']);
+                if ($schedule['spare_minutes'] < 0) {
+                    $status = [
+                        'state' => 'late',
+                        'title' => __('Jam mulai ini terlalu siang.'),
+                        'text'  => ($returns
+                            ? __('Perkiraan tiba di puncak (:top) sudah lewat jam balik (:turn).', ['top' => $top, 'turn' => $clock($schedule['turn'])])
+                            : __('Perkiraan tiba di ujung jalur (:top) terlalu dekat dengan matahari terbenam (:sunset).', ['top' => $top, 'sunset' => $clock($schedule['sunset'])]))
+                            . ' ' . __('Mulai paling lambat :t, pilih jalur yang lebih pendek, atau rencanakan bermalam.', ['t' => $latest]),
+                    ];
+                } else {
+                    $spare = $span($schedule['spare_minutes']);
+                    $status = [
+                        'state' => 'ok',
+                        'title' => null,
+                        'text'  => ($returns
+                            ? __('Dengan jam mulai ini kamu tiba di puncak :t sebelum jam balik.', ['t' => $spare])
+                            : __('Dengan jam mulai ini kamu tiba di ujung jalur :t sebelum batas aman.', ['t' => $spare]))
+                            . ' ' . __('Paling lambat mulai pukul :t.', ['t' => $latest]),
+                    ];
+                }
+            }
+
+            $rules = [__('Waktu naik memakai rumus Naismith dari jarak dan tanjakan jalur, lalu ditambah sesuai tempo yang kamu pilih.')];
+            if ($returns) {
+                $rules[] = __('Waktu turun dihitung dua pertiga waktu naik. Ini patokan kasar, bukan hasil ukur.');
+                $rules[] = __('Jam balik diatur supaya kamu tiba di basecamp :n menit sebelum matahari terbenam.', ['n' => self::BUFFER_MINUTES]);
+            } else {
+                $rules[] = __('Jalur ini tidak berakhir di puncak, jadi waktu jalan dihitung sekali jalan sampai ujung jalur, dengan batas aman :n menit sebelum matahari terbenam.', ['n' => self::BUFFER_MINUTES]);
+            }
+            $rules[] = __('Jam matahari dihitung dari tanggal dan lokasi basecamp. Di lereng yang tertutup punggungan, gelap datang lebih cepat.');
+            $rules[] = __('Semua jam adalah perkiraan dalam WIB. Kondisi badan, cuaca, dan beban bisa mengubahnya.');
+
+            $out = [
+                'returns'    => $returns,
+                'rows'       => $rows,
+                'status'     => $status,
+                'dark_start' => $schedule['dark_start']
+                    ? __('Kamu mulai sebelum matahari terbit (:t). Nyalakan senter kepala dari awal.', ['t' => $clock($schedule['sunrise'])])
+                    : null,
+                // Machine-readable, for the app to offer the return time to "Bagikan lokasi online".
+                'back_at'    => ($returns ? $schedule['back'] : $schedule['top'])->toIso8601String(),
+                'rules'      => $rules,
+            ];
+        }
+        $share[] = $planUrl;
+
+        $packing = [];
+        foreach ($this->packing($route, $schedule) as $key => $label) {
+            $packing[] = ['key' => $key, 'label' => $label];
+        }
+
+        return [
+            'route'      => ['id' => $route->id, 'name' => $route->name],
+            'input'      => ['date' => $input['date']->format('Y-m-d'), 'start' => $input['start'], 'pace' => $input['pace']],
+            'date_text'  => $dateText,
+            'paces'      => [
+                ['key' => 'cepat', 'label' => __('Cepat: hampir tanpa berhenti (waktu Naismith)')],
+                ['key' => 'biasa', 'label' => __('Biasa: dengan istirahat singkat (Naismith + 25%)')],
+                ['key' => 'santai', 'label' => __('Santai: rombongan besar atau pemula (Naismith + 50%)')],
+            ],
+            'max_date'   => Carbon::now(RouteConditionsService::TIMEZONE)->startOfDay()->addDays(self::MAX_DAYS_AHEAD)->format('Y-m-d'),
+            'schedule'   => $out,
+            'no_schedule' => $out ? null : __('Jalur ini belum punya perkiraan waktu, jadi jadwal belum bisa dihitung. Daftar bawaan dan cuaca di bawah tetap bisa dipakai.'),
+            'packing'    => $packing,
+            'share_text' => implode("\n", $share),
+            'url'        => $planUrl,
+        ];
+    }
+
     /** Sunrise and sunset at the trailhead on that day, or [null, null] without coordinates. */
     private function sun(HikingRoute $route, Carbon $date): array
     {

@@ -185,6 +185,72 @@ class TripPlanTest extends TestCase
         $this->get('/routes/' . $hidden->id . '/rencana')->assertNotFound();
     }
 
+    public function test_api_plan_says_what_the_web_page_says(): void
+    {
+        $route = $this->route();
+        $query = ['tanggal' => '2026-12-20', 'mulai' => '06:00', 'tempo' => 'biasa'];
+
+        $json = $this->getJson('/api/v1/routes/' . $route->id . '/plan?' . http_build_query($query), ['Accept-Language' => 'id'])->assertOk()->json();
+        $page = $this->get(route('routes.plan', [$route] + $query))->assertOk();
+
+        $this->assertSame(['date' => '2026-12-20', 'start' => '06:00', 'pace' => 'biasa'], $json['input']);
+        $this->assertSame('Minggu, 20 Desember 2026', $json['date_text']);
+        $this->assertSame(['start', 'top', 'back', 'turn', 'sunset'], array_column($json['schedule']['rows'], 'kind'));
+        $this->assertSame('ok', $json['schedule']['status']['state']);
+        $this->assertSame(['cepat', 'biasa', 'santai'], array_column($json['paces'], 'key'));
+        $this->assertSame(route('routes.plan', [$route] + $query), $json['url']);
+        $this->assertStringEndsWith($json['url'], $json['share_text']);
+
+        // Every row, the status line, every packing item and every share line is on the web page too.
+        foreach ($json['schedule']['rows'] as $row) {
+            $page->assertSee($row['time'])->assertSee($row['label']);
+        }
+        foreach (preg_split('/(?<=\.) /', $json['schedule']['status']['text']) as $sentence) {
+            $page->assertSee($sentence);
+        }
+        foreach ($json['packing'] as $item) {
+            $page->assertSee($item['label']);
+        }
+        foreach ($json['schedule']['rules'] as $rule) {
+            $page->assertSee($rule);
+        }
+        foreach (array_slice(explode("\n", $json['share_text']), 0, -1) as $line) {
+            $page->assertSee($line);
+        }
+
+        $s = $this->schedule($route, '06:00', 'biasa');
+        $this->assertSame($s['back']->toIso8601String(), $json['schedule']['back_at']);
+    }
+
+    public function test_api_plan_late_start_english_and_routes_without_times(): void
+    {
+        $route = $this->route();
+
+        $late = $this->getJson('/api/v1/routes/' . $route->id . '/plan?tanggal=2026-12-14&mulai=13:00&tempo=santai', ['Accept-Language' => 'id'])->assertOk()->json();
+        $this->assertSame('late', $late['schedule']['status']['state']);
+        $this->assertSame('Jam mulai ini terlalu siang.', $late['schedule']['status']['title']);
+        $this->assertNull($late['schedule']['dark_start']);
+
+        $en = $this->getJson('/api/v1/routes/' . $route->id . '/plan?mulai=03:30', ['Accept-Language' => 'en'])->assertOk()->json();
+        $this->assertSame('03:30', $en['schedule']['rows'][0]['time']);
+        $this->assertStringContainsString('before sunrise', $en['schedule']['dark_start']);
+        $this->assertSame('2026-12-14', $en['input']['date']);
+
+        $oneWay = $this->route(['name' => 'Lintas Kawah', 'summit_route' => false]);
+        $rows = $this->getJson('/api/v1/routes/' . $oneWay->id . '/plan')->assertOk()->json('schedule.rows');
+        $this->assertSame(['start', 'top', 'sunset'], array_column($rows, 'kind'));
+
+        $bare = HikingRoute::create(['name' => 'Jalur Baru', 'gpx_file_path' => 'gpx_files/x.gpx']);
+        $none = $this->getJson('/api/v1/routes/' . $bare->id . '/plan')->assertOk()->json();
+        $this->assertNull($none['schedule']);
+        $this->assertNotEmpty($none['no_schedule']);
+        $this->assertNotEmpty($none['packing']);
+
+        $hidden = $this->route(['name' => 'Jalur Menunggu', 'review_status' => HikingRoute::PENDING]);
+        $this->getJson('/api/v1/routes/' . $hidden->id . '/plan')->assertNotFound();
+        $this->getJson('/api/v1/routes/999999/plan')->assertNotFound();
+    }
+
     public function test_route_page_links_to_the_plan(): void
     {
         $route = $this->route();
