@@ -110,7 +110,7 @@
                 @if($email)
                 <a href="mailto:{{ $email }}" class="font-semibold text-rs-z7 underline underline-offset-4 break-all">{{ $email }}</a>.
                 @else
-                <a href="https://instagram.com/ramadanadipa_" target="_blank" rel="noopener" class="font-semibold text-rs-z7 underline underline-offset-4">Instagram @ramadanadipa_</a>.
+                <a href="https://www.instagram.com/rutestrip.ai.id/" target="_blank" rel="noopener" class="font-semibold text-rs-z7 underline underline-offset-4">Instagram @rutestrip.ai.id</a>.
                 @endif
             </p>
             <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Kalau isi halaman ini berubah, tanggal di bagian atas ikut diperbarui.') }}</p>
