@@ -12,7 +12,7 @@
             <p class="mt-3 text-rs-ink">{{ __('Tautan lokasi ini tidak ada atau salah ketik. Minta tautan baru ke pendakinya.') }}</p>
             <a href="{{ route('live.enter') }}" class="rs-btn mt-5">{{ __('Tempel tautan lain') }}</a>
         @else
-            <div x-data="liveShare(@js($payload), @js(route('live.data', $share->token)))" x-init="init()">
+            <div x-data="liveShare(@js($payload), @js(route('live.data', $share->token)))">
                 <h1 class="rs-display uppercase text-4xl text-rs-z9 leading-none mt-1" x-text="data.name"></h1>
                 <p class="mt-2 text-sm text-rs-ink" aria-live="polite">
                     <template x-if="data.active && data.position_at">

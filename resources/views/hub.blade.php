@@ -102,6 +102,8 @@
                             <ul class="mt-4 space-y-2 text-rs-ink">
                                 <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Angka tiap jalur dihitung dari file GPX, bukan perkiraan kasar.') }}</span></li>
                                 <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Cuaca terkini dan laporan kondisi jalur dari pendaki di halaman jalur.') }}</span></li>
+                                <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Rencana pendakian di tiap jalur: jam berangkat, jam balik paling lambat, dan daftar bawaan.') }}</span></li>
+                                <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Medan 3D di tiap jalur, bisa direkam jadi video.') }}</span></li>
                                 <li class="flex gap-2"><x-icon name="check" class="w-5 h-5 mt-0.5 shrink-0 text-rs-z7" /><span>{{ __('Bisa dipakai tanpa akun. Akun hanya perlu untuk ulasan, laporan, dan unggah GPX.') }}</span></li>
                             </ul>
                             <a href="{{ $links['search'] }}" class="rs-btn mt-6 w-full sm:w-auto">{{ __('Buka pencarian jalur') }}</a>
@@ -175,6 +177,7 @@
                             <p class="flex items-center gap-2 text-sm font-semibold text-rs-z7 [overflow-wrap:anywhere]"><x-icon name="location-marker" class="w-5 h-5 shrink-0" />rutestrip.ai.id/lacak</p>
                             <h3 id="svc-track" class="rs-display uppercase text-3xl sm:text-5xl leading-none text-rs-z9 mt-2">{{ __('Lacak pendaki') }}</h3>
                             <p class="mt-3 text-rs-ink leading-relaxed">{{ __('Pendaki bisa membagikan posisinya dari aplikasi. Keluarga atau petugas basecamp membuka tautannya dan melihat posisi terakhir di peta, tanpa akun dan tanpa memasang apa pun.') }}</p>
+                            <p class="mt-2 text-rs-ink leading-relaxed">{{ __('Pendaki juga bisa mengisi jam rencana tiba di basecamp. Kalau jam itu lewat dan berbagi lokasi belum dihentikan, halaman lacak menampilkan peringatan.') }}</p>
                             <p class="mt-2 text-sm text-rs-muted leading-relaxed">{{ __('Posisi hanya terkirim saat HP pendaki dapat sinyal, jadi bisa tertinggal di gunung.') }}</p>
                         </div>
                         <form method="GET" action="{{ $links['track'] }}" class="lg:col-span-6 min-w-0">
