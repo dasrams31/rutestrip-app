@@ -103,6 +103,61 @@ class LiveShareTest extends TestCase
         $this->assertSame(0, LiveShare::count());
     }
 
+    public function test_a_planned_return_time_turns_into_a_warning_until_the_hiker_stops(): void
+    {
+        $user = User::factory()->create(['name' => 'Rama']);
+        $due = now()->addHours(4);
+
+        // 2 hours asked, back in 4: the link stays open 6 hours past the return time.
+        $start = $this->as($user)->postJson('/api/v1/live', ['hours' => 2, 'due_back_at' => $due->toIso8601String()])->assertCreated();
+        $token = $start->json('token');
+        $this->assertSame($due->toIso8601String(), $start->json('due_back_at'));
+        $this->assertEqualsWithDelta($due->copy()->addHours(LiveShare::OVERDUE_HOURS)->getTimestamp(), strtotime($start->json('expires_at')), 2);
+
+        $this->as($user)->postJson("/api/v1/live/$token/position", ['lat' => -7.45, 'lng' => 110.43])->assertOk();
+        $this->getJson("/lacak/$token/data")->assertJsonPath('overdue', false)->assertJsonPath('due_back_at', $due->toIso8601String());
+
+        // The page starts from the same payload (@js() writes its quotes as unicode escapes).
+        $page = $this->get("/lacak/$token")->assertOk()
+            ->assertSee('id="live-overdue"', false)
+            ->assertSee('Basarnas 115 atau 112');
+        $this->assertMatchesRegularExpression('/overdue.{1,8}:false/', $page->getContent());
+
+        // Past the return time, still sharing: overdue, and the last position is still there.
+        $this->travel(4 * 60 + 5)->minutes();
+        $this->getJson("/lacak/$token/data")->assertJsonPath('active', true)->assertJsonPath('overdue', true)->assertJsonPath('lat', -7.45);
+        $this->assertMatchesRegularExpression('/overdue.{1,8}:true/', $this->get("/lacak/$token")->getContent());
+
+        // Stopping the link is "I am down".
+        $this->as($user)->postJson("/api/v1/live/$token/stop")->assertOk();
+        $this->getJson("/lacak/$token/data")->assertJsonPath('active', false)->assertJsonPath('overdue', false)->assertJsonPath('stopped', true);
+    }
+
+    public function test_links_without_a_return_time_never_warn_and_an_expired_link_is_not_stopped(): void
+    {
+        $user = User::factory()->create();
+        $start = $this->as($user)->postJson('/api/v1/live', ['hours' => 1])->assertCreated();
+        $token = $start->json('token');
+        $this->assertNull($start->json('due_back_at'));
+
+        $this->getJson("/lacak/$token/data")->assertJsonPath('overdue', false)->assertJsonPath('due_back_at', null)->assertJsonPath('stopped', false);
+        $this->travel(61)->minutes();
+        $this->getJson("/lacak/$token/data")->assertJsonPath('active', false)->assertJsonPath('overdue', false)->assertJsonPath('stopped', false);
+    }
+
+    public function test_return_time_must_be_ahead_and_within_two_days(): void
+    {
+        $user = User::factory()->create();
+
+        $this->as($user)->postJson('/api/v1/live', ['hours' => 2, 'due_back_at' => now()->subMinute()->toIso8601String()])->assertStatus(422);
+        $this->as($user)->postJson('/api/v1/live', ['hours' => 2, 'due_back_at' => now()->addHours(49)->toIso8601String()])->assertStatus(422);
+        $this->as($user)->postJson('/api/v1/live', ['hours' => 2, 'due_back_at' => 'besok'])->assertStatus(422);
+
+        // Close to the limit: the link never lasts longer than MAX_HOURS.
+        $late = $this->as($user)->postJson('/api/v1/live', ['hours' => 2, 'due_back_at' => now()->addHours(47)->toIso8601String()])->assertCreated();
+        $this->assertLessThanOrEqual(now()->addHours(LiveShare::MAX_HOURS)->getTimestamp() + 2, strtotime($late->json('expires_at')));
+    }
+
     public function test_at_most_three_active_links_per_account(): void
     {
         $user = User::factory()->create();

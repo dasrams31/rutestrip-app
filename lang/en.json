@@ -2399,5 +2399,13 @@
     "Semua jam adalah perkiraan dalam WIB. Kondisi badan, cuaca, dan beban bisa mengubahnya.": "All times are estimates in WIB (UTC+7). Fitness, weather and load can change them.",
     "Buat rencana pendakian": "Make a hike plan",
     "Jam balik paling lambat: :t": "Latest turnaround time: :t",
-    "Jam balik paling lambat.": "Latest turnaround time."
+    "Jam balik paling lambat.": "Latest turnaround time.",
+    "Pendaki sendiri yang menghentikannya.": "The hiker stopped it.",
+    "Tautan habis masa berlakunya, bukan dihentikan pendaki.": "The link ran out; the hiker did not stop it.",
+    "Rencana tiba di basecamp:": "Planned return to basecamp:",
+    "Rencana tiba di basecamp sudah lewat:": "The planned return to basecamp has passed:",
+    "Pendaki belum menghentikan berbagi lokasi. Ini belum tentu darurat: bisa jadi HP-nya tanpa sinyal, baterainya habis, atau ia lupa menghentikannya.": "The hiker has not stopped sharing. This is not necessarily an emergency: the phone may have no signal, the battery may be flat, or they forgot to stop it.",
+    "Telepon atau kirim pesan ke pendakinya.": "Call or message the hiker.",
+    "Hubungi teman serombongan atau basecamp jalurnya.": "Contact someone in their group or the trail's basecamp.",
+    "Kalau tetap tidak ada kabar, hubungi Basarnas 115 atau 112 dan sebutkan posisi terakhir di peta ini.": "If there is still no news, call Basarnas 115 or 112 and give the last position on this map."
 }

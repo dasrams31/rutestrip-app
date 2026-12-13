@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
  * "Bagikan lokasi online": while there is signal, the app sends the hiker's latest
  * position to a secret link that family or the basecamp can open in a browser.
  *
- * App (SSO bearer): POST /api/v1/live {hours, label?} -> {token, url, expires_at}
+ * App (SSO bearer): POST /api/v1/live {hours, label?, due_back_at?} -> {token, url, expires_at, due_back_at}
  *                   POST /api/v1/live/{token}/position {lat, lng, acc?, ele?, bat?}
  *                   POST /api/v1/live/{token}/stop
  * Public:           GET /lacak/{token} (page, noindex) and /lacak/{token}/data (JSON).
@@ -27,8 +27,17 @@ class LiveShareController extends Controller
         $data = $request->validate([
             'hours' => 'required|integer|min:1|max:' . LiveShare::MAX_HOURS,
             'label' => 'nullable|string|max:80',
+            // When the hiker plans to be back at the trailhead (optional, app 1.5.2+).
+            'due_back_at' => 'nullable|date|after:now|before:' . now()->addHours(LiveShare::MAX_HOURS)->toIso8601String(),
         ]);
         $user = $request->user();
+
+        // With a return time the link outlives it, so a late hiker's last position stays visible.
+        $expires = now()->addHours((int) $data['hours']);
+        $due = isset($data['due_back_at']) ? \Illuminate\Support\Carbon::parse($data['due_back_at']) : null;
+        if ($due) {
+            $expires = $expires->max($due->copy()->addHours(LiveShare::OVERDUE_HOURS))->min(now()->addHours(LiveShare::MAX_HOURS));
+        }
 
         // Positions of ended links (anyone's) are forgotten; old rows go after a day.
         LiveShare::forgetEnded();
@@ -44,13 +53,15 @@ class LiveShareController extends Controller
             'user_id'    => $user->id,
             'token'      => LiveShare::newToken(),
             'label'      => isset($data['label']) ? trim(strip_tags($data['label'])) : null,
-            'expires_at' => now()->addHours((int) $data['hours']),
+            'expires_at' => $expires,
+            'due_back_at' => $due,
         ]);
 
         return response()->json([
             'token'      => $share->token,
             'url'        => $share->url(),
             'expires_at' => $share->expires_at->toIso8601String(),
+            'due_back_at' => $share->due_back_at?->toIso8601String(),
         ], 201);
     }
 
@@ -146,6 +157,11 @@ class LiveShareController extends Controller
             'battery'     => $active ? $share->battery : null,
             'position_at' => $active ? $share->position_at?->toIso8601String() : null,
             'expires_at'  => $share->expires_at->toIso8601String(),
+            // Planned return to the trailhead; "overdue" while it has passed and the hiker has not stopped the link.
+            'due_back_at' => $share->due_back_at?->toIso8601String(),
+            'overdue'     => $share->isOverdue(),
+            // false with active=false: the link ran out by itself, the hiker did not end it.
+            'stopped'     => $share->stopped_at !== null && $share->stopped_at->lt($share->expires_at),
         ];
     }
 

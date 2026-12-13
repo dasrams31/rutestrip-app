@@ -26,7 +26,27 @@
                     <template x-if="!data.active">
                         <span class="font-semibold text-red-800">{{ __('Berbagi lokasi sudah berakhir.') }}</span>
                     </template>
+                    {{-- Stopped by the hiker is good news; a link that ran out by itself says nothing. --}}
+                    <template x-if="!data.active && data.stopped">
+                        <span> {{ __('Pendaki sendiri yang menghentikannya.') }}</span>
+                    </template>
+                    <template x-if="!data.active && !data.stopped">
+                        <span> {{ __('Tautan habis masa berlakunya, bukan dihentikan pendaki.') }}</span>
+                    </template>
                 </p>
+
+                {{-- Planned return to the trailhead (set in the app), and the warning once it has passed. --}}
+                <p id="live-due" class="mt-2 text-sm text-rs-ink" x-show="data.active && data.due_back_at && !data.overdue" x-cloak
+                   x-text="@js(__('Rencana tiba di basecamp:')) + ' ' + when(data.due_back_at)"></p>
+                <div id="live-overdue" class="mt-4 rounded-xl border-2 border-red-800 bg-[#fef2f2] p-4 text-[#7f1d1d]" role="alert" x-show="data.overdue" x-cloak>
+                    <p class="font-bold text-lg leading-snug" x-text="@js(__('Rencana tiba di basecamp sudah lewat:')) + ' ' + when(data.due_back_at)"></p>
+                    <p class="mt-1">{{ __('Pendaki belum menghentikan berbagi lokasi. Ini belum tentu darurat: bisa jadi HP-nya tanpa sinyal, baterainya habis, atau ia lupa menghentikannya.') }}</p>
+                    <ol class="mt-3 list-decimal pl-5 space-y-1">
+                        <li>{{ __('Telepon atau kirim pesan ke pendakinya.') }}</li>
+                        <li>{{ __('Hubungi teman serombongan atau basecamp jalurnya.') }}</li>
+                        <li>{{ __('Kalau tetap tidak ada kabar, hubungi Basarnas 115 atau 112 dan sebutkan posisi terakhir di peta ini.') }}</li>
+                    </ol>
+                </div>
                 <div class="mt-4 flex items-center gap-2">
                     <label for="live-map-type" class="text-sm font-semibold text-rs-ink shrink-0">{{ __('Jenis peta') }}</label>
                     <select id="live-map-type" data-map-type class="rs-input !py-2 !min-h-[44px] w-full sm:w-auto"></select>
@@ -78,6 +98,10 @@ function liveShare(initial, url) {
                 this.ring.setLatLng(at).setRadius(d.accuracy_m || 0);
             }
             if (first) this.map.setView(at, 15);
+        },
+        // "Minggu 14.30" in the visitor's own time zone and language.
+        when(iso) {
+            return new Date(iso).toLocaleString(document.documentElement.lang || undefined, { weekday: 'long', hour: '2-digit', minute: '2-digit' });
         },
         ago(iso) {
             const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));

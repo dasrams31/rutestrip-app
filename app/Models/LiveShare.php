@@ -18,9 +18,16 @@ class LiveShare extends Model
     /** Position columns: cleared the moment a link ends (stopped or expired). */
     public const POSITION = ['lat' => null, 'lng' => null, 'accuracy_m' => null, 'elevation_m' => null, 'battery' => null, 'position_at' => null];
 
-    protected $fillable = ['user_id', 'token', 'label', 'expires_at'];
+    /**
+     * A link with a planned return time stays open at least this long after it, so the
+     * people at home can still see the last position when the hiker is late.
+     */
+    public const OVERDUE_HOURS = 6;
+
+    protected $fillable = ['user_id', 'token', 'label', 'expires_at', 'due_back_at'];
 
     protected $casts = [
+        'due_back_at' => 'datetime',
         'lat'         => 'float',
         'lng'         => 'float',
         'accuracy_m'  => 'float',
@@ -46,6 +53,15 @@ class LiveShare extends Model
     public function isActive(): bool
     {
         return $this->stopped_at === null && $this->expires_at->isFuture();
+    }
+
+    /**
+     * The planned return time has passed and the hiker has not stopped the link.
+     * Stopping the link is how the hiker says "I am down".
+     */
+    public function isOverdue(): bool
+    {
+        return $this->due_back_at !== null && $this->isActive() && $this->due_back_at->isPast();
     }
 
     public function scopeActive(Builder $q): Builder
