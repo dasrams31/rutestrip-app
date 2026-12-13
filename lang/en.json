@@ -2407,5 +2407,11 @@
     "Pendaki belum menghentikan berbagi lokasi. Ini belum tentu darurat: bisa jadi HP-nya tanpa sinyal, baterainya habis, atau ia lupa menghentikannya.": "The hiker has not stopped sharing. This is not necessarily an emergency: the phone may have no signal, the battery may be flat, or they forgot to stop it.",
     "Telepon atau kirim pesan ke pendakinya.": "Call or message the hiker.",
     "Hubungi teman serombongan atau basecamp jalurnya.": "Contact someone in their group or the trail's basecamp.",
-    "Kalau tetap tidak ada kabar, hubungi Basarnas 115 atau 112 dan sebutkan posisi terakhir di peta ini.": "If there is still no news, call Basarnas 115 or 112 and give the last position on this map."
+    "Kalau tetap tidak ada kabar, hubungi Basarnas 115 atau 112 dan sebutkan posisi terakhir di peta ini.": "If there is still no news, call Basarnas 115 or 112 and give the last position on this map.",
+    "Rekam video": "Record video",
+    "Berhenti merekam": "Stop recording",
+    "Merekam. Biarkan jendela ini terbuka sampai kamera tiba di ujung jalur.": "Recording. Keep this window open until the camera reaches the end of the trail.",
+    "Video tersimpan di folder unduhan.": "Video saved to your downloads folder.",
+    "Video tersimpan dalam format WebM. Ubah ke MP4 dulu kalau mau diunggah ke Instagram atau TikTok.": "Video saved as WebM. Convert it to MP4 first if you want to upload it to Instagram or TikTok.",
+    "Video gagal direkam di browser ini.": "The video could not be recorded in this browser."
 }

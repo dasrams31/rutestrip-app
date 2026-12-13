@@ -258,6 +258,10 @@
                         <button type="button" data-terrain-play aria-pressed="false" disabled class="rs-btn rs-btn-sm shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
                             <span data-terrain-play-label>{{ __('Putar') }}</span>
                         </button>
+                        {{-- Shown by the script only when the browser can record a canvas. --}}
+                        <button type="button" data-terrain-record aria-pressed="false" hidden class="rs-btn-ghost rs-btn-sm shrink-0">
+                            <x-icon name="download" class="w-5 h-5 shrink-0" /><span data-terrain-record-label>{{ __('Rekam video') }}</span>
+                        </button>
                         <div class="flex items-center gap-2 shrink-0">
                             <label for="terrain-map-type" class="text-sm font-semibold text-rs-ink shrink-0">{{ __('Jenis peta') }}</label>
                             <select id="terrain-map-type" data-map-type class="rs-input !py-2 !min-h-[44px] w-full sm:w-auto"></select>
@@ -269,6 +273,7 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 rounded-sm bg-rs-z7"></span>{{ __('Jalur GPX') }}</span>
                             </p>
                             <p class="mt-1">{{ __('Putar menerbangkan kamera dari basecamp mengikuti jalur. Seret peta untuk memutar sudut pandang; tinggi medan dibesarkan 1,3 kali agar lereng lebih terbaca.') }}</p>
+                            <p data-terrain-record-status role="status" class="mt-1 font-semibold text-rs-z9" hidden></p>
                         </div>
                     </div>
                 </div>
@@ -898,7 +903,15 @@ document.addEventListener('DOMContentLoaded', function () {
         slow: @js(__('Medan 3D belum termuat. Koneksi mungkin lambat; tunggu sebentar atau tutup dan buka lagi.')),
         play: @js(__('Putar')),
         stop: @js(__('Berhenti')),
+        rec: @js(__('Rekam video')),
+        recStop: @js(__('Berhenti merekam')),
+        recording: @js(__('Merekam. Biarkan jendela ini terbuka sampai kamera tiba di ujung jalur.')),
+        recSaved: @js(__('Video tersimpan di folder unduhan.')),
+        recSavedWebm: @js(__('Video tersimpan dalam format WebM. Ubah ke MP4 dulu kalau mau diunggah ke Instagram atau TikTok.')),
+        recFailed: @js(__('Video gagal direkam di browser ini.')),
     };
+    var videoName = @js('rutestrip-' . \Illuminate\Support\Str::slug($route->name) . '-3d');
+    var videoTitle = @js($route->name);
     var statusEl = dlg.querySelector('[data-terrain-status]');
     var playBtn = dlg.querySelector('[data-terrain-play]');
     var playLabel = dlg.querySelector('[data-terrain-play-label]');
@@ -974,7 +987,129 @@ document.addEventListener('DOMContentLoaded', function () {
         map.fitBounds(bounds, { padding: 60, pitch: 60, bearing: map.getBearing(), duration: duration, maxZoom: 15 });
     };
 
+    // Video download. While the camera flies, every painted map frame is copied onto a 2D canvas
+    // together with the RuteStrip mark, the web address, the route name and the map credits;
+    // that canvas is what gets recorded. The file is saved when the flight ends or is stopped.
+    var recBtn = dlg.querySelector('[data-terrain-record]');
+    var recLabel = dlg.querySelector('[data-terrain-record-label]');
+    var recNote = dlg.querySelector('[data-terrain-record-status]');
+    var rec = null, stage = null, logo = null, credit = '';
+    var videoType = (function () {
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+        var types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+        for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+        return null;
+    })();
+    var note = function (message) { recNote.textContent = message; recNote.hidden = !message; };
+    var setCredit = function (def) {
+        var box = document.createElement('div');
+        box.innerHTML = (def && def.attribution) || '';
+        credit = 'Terrain Tiles: Mapzen, AWS' + (box.textContent ? ' | ' + box.textContent : '');
+    };
+    var loadLogo = function () {
+        if (logo) return Promise.resolve(logo);
+        // The SVG has no size of its own, and some browsers will not draw it on a canvas without one.
+        return fetch('/images/logo.svg').then(function (r) { return r.text(); }).then(function (svg) {
+            return new Promise(function (resolve) {
+                var img = new Image();
+                img.onload = function () { logo = img; resolve(img); };
+                img.onerror = function () { resolve(null); };
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="192" height="192" '));
+            });
+        }).catch(function () { return null; });
+    };
+    var paint = function () {
+        if (!rec || !stage) return;
+        var ctx = stage.getContext('2d'), w = stage.width, h = stage.height;
+        var u = Math.min(w, h) / 720, pad = 24 * u;
+        ctx.drawImage(map.getCanvas(), 0, 0, w, h);
+        // Route name, top left, on a dark fade so it reads over any map.
+        var fade = ctx.createLinearGradient(0, 0, 0, 110 * u);
+        fade.addColorStop(0, 'rgba(5,59,48,0.75)');
+        fade.addColorStop(1, 'rgba(5,59,48,0)');
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, w, 110 * u);
+        ctx.fillStyle = '#ffffff';
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.font = '700 ' + Math.round(30 * u) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillText(videoTitle, pad, pad, w - 2 * pad);
+        // Mark and address, bottom left.
+        var mark = 52 * u, boxH = mark + 20 * u;
+        ctx.font = '700 ' + Math.round(22 * u) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+        var textW = Math.max(ctx.measureText('RuteStrip').width, ctx.measureText('rutestrip.ai.id').width);
+        var boxW = mark + textW + 44 * u, boxY = h - pad - boxH;
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(pad, boxY, boxW, boxH, 14 * u); else ctx.rect(pad, boxY, boxW, boxH);
+        ctx.fill();
+        if (logo) ctx.drawImage(logo, pad + 10 * u, boxY + 10 * u, mark, mark);
+        ctx.fillStyle = '#053b30';
+        ctx.fillText('RuteStrip', pad + mark + 22 * u, boxY + 12 * u);
+        ctx.font = '600 ' + Math.round(19 * u) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.fillStyle = '#047857';
+        ctx.fillText('rutestrip.ai.id', pad + mark + 22 * u, boxY + 40 * u);
+        // Map credits, bottom right: the tile providers ask for them wherever the map is shown.
+        ctx.font = '500 ' + Math.round(13 * u) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 4 * u;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(credit, w - pad, h - pad, w - boxW - 3 * pad);
+        ctx.shadowBlur = 0;
+    };
+    var stopRecording = function () {
+        if (!rec) return;
+        var r = rec;
+        rec = null;
+        map.off('render', paint);
+        recBtn.setAttribute('aria-pressed', 'false');
+        recLabel.textContent = txt.rec;
+        if (r.state !== 'inactive') r.stop();
+    };
+    var startRecording = function () {
+        if (!map || !loaded || rec || !videoType) return;
+        recBtn.disabled = true;
+        loadLogo().then(function () {
+            recBtn.disabled = false;
+            if (flying) stopFlight();
+            var src = map.getCanvas(), k = Math.min(1, 1920 / Math.max(src.width, src.height));
+            stage = document.createElement('canvas');
+            stage.width = Math.round(src.width * k / 2) * 2;
+            stage.height = Math.round(src.height * k / 2) * 2;
+            setCredit(window.rsMaps.saved());
+            var chunks = [], recorder;
+            try {
+                recorder = new MediaRecorder(stage.captureStream(30), { mimeType: videoType, videoBitsPerSecond: 8000000 });
+            } catch (e) { console.warn('Medan 3D', e); note(txt.recFailed); return; }
+            recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+            recorder.onerror = function () { note(txt.recFailed); };
+            recorder.onstop = function () {
+                if (!chunks.length) { note(txt.recFailed); return; }
+                var mp4 = videoType.indexOf('mp4') > -1;
+                var url = URL.createObjectURL(new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }));
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = videoName + (mp4 ? '.mp4' : '.webm');
+                dlg.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+                note(mp4 ? txt.recSaved : txt.recSavedWebm);
+            };
+            rec = recorder;
+            map.on('render', paint);
+            recorder.start(1000);
+            recBtn.setAttribute('aria-pressed', 'true');
+            recLabel.textContent = txt.recStop;
+            note(txt.recording);
+            startFlight();
+        });
+    };
+
     var stopFlight = function () {
+        stopRecording();
         if (flying) cancelAnimationFrame(flying);
         flying = 0;
         playBtn.setAttribute('aria-pressed', 'false');
@@ -1012,6 +1147,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Another map type chosen (here or on the flat map): swap the picture draped on the terrain.
     document.addEventListener('rs:map-type', function (e) {
         if (!map || !loaded) return;
+        setCredit(e.detail);
         map.removeLayer('base');
         map.removeSource('base');
         map.addSource('base', baseSource(e.detail));
@@ -1068,6 +1204,7 @@ document.addEventListener('DOMContentLoaded', function () {
             clearTimeout(slow);
             showStatus('');
             playBtn.disabled = false;
+            recBtn.hidden = !videoType;
             fitAll(0);
         });
         map.on('error', function (e) { if (!loaded) console.warn('Medan 3D', e && e.error); });
@@ -1092,6 +1229,10 @@ document.addEventListener('DOMContentLoaded', function () {
     playBtn.addEventListener('click', function () {
         if (!map || !loaded) return;
         if (flying) { stopFlight(); fitAll(1200); } else startFlight();
+    });
+    recBtn.addEventListener('click', function () {
+        if (!map || !loaded) return;
+        if (rec) { stopFlight(); fitAll(1200); } else startRecording();
     });
 })();
 </script>
