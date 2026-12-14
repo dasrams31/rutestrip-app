@@ -71,7 +71,7 @@
                 </ul>
             </section>
 
-            {{-- Composer: status or photo, an optional trail, or a 24 h story. --}}
+            {{-- Composer: status, photo or video, an optional trail, or a 24 h story. --}}
             <section id="tulis" class="mt-4 rs-card p-4 sm:p-5 scroll-mt-24" aria-labelledby="composer-title">
                 <h2 id="composer-title" class="rs-display uppercase text-2xl leading-none text-[#053b30]">{{ __('Tulis kiriman') }}</h2>
                 <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="mt-3 space-y-4" data-composer>
@@ -101,6 +101,19 @@
                             @enderror
                         </div>
                         <div class="min-w-0">
+                            <span class="rs-label">{{ __('Video') }} <span class="font-normal rs-muted">({{ __('opsional') }})</span></span>
+                            <label class="rs-btn-ghost rs-btn-sm w-full cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-[#053b30] has-[:focus-visible]:outline-offset-2">
+                                <x-icon name="video-camera" class="w-5 h-5 shrink-0" />
+                                <span class="truncate" data-video-name data-empty="{{ __('Pilih video') }}">{{ __('Pilih video') }}</span>
+                                <input type="file" name="video" accept="video/mp4" class="sr-only" data-video-input
+                                       aria-describedby="post-video-hint @error('video') post-video-error @enderror">
+                            </label>
+                            <p id="post-video-hint" class="rs-hint">{{ __('MP4 sampai :mb MB. Foto yang dipilih jadi sampulnya. Data di dalam file video tidak dihapus.', ['mb' => \App\Services\SocialService::VIDEO_MAX_KB / 1024]) }}</p>
+                            @error('video')
+                            <p id="post-video-error" class="rs-error"><x-icon name="exclamation" class="w-4 h-4 mt-0.5 shrink-0" /><span>{{ $message }}</span></p>
+                            @enderror
+                        </div>
+                        <div class="min-w-0 sm:col-span-2">
                             <label for="post-route" class="rs-label">{{ __('Tautkan jalur') }} <span class="font-normal rs-muted">({{ __('opsional') }})</span></label>
                             <select id="post-route" name="route_id" class="rs-input" @error('route_id') aria-invalid="true" @enderror>
                                 <option value="">{{ __('Tanpa jalur') }}</option>
@@ -283,11 +296,13 @@
         setTimeout(function () { var t = document.getElementById('post-body'); if (t) t.focus(); }, 50);
     });
 
-    // Show the chosen photo's file name on the button.
-    var input = document.querySelector('[data-photo-input]');
-    if (input) input.addEventListener('change', function () {
-        var label = document.querySelector('[data-photo-name]');
-        label.textContent = input.files && input.files[0] ? input.files[0].name : label.dataset.empty;
+    // Show the chosen photo's and video's file name on their buttons.
+    ['photo', 'video'].forEach(function (kind) {
+        var input = document.querySelector('[data-' + kind + '-input]');
+        if (input) input.addEventListener('change', function () {
+            var label = document.querySelector('[data-' + kind + '-name]');
+            label.textContent = input.files && input.files[0] ? input.files[0].name : label.dataset.empty;
+        });
     });
 })();
 </script>

@@ -99,6 +99,7 @@ Post JSON:
   "id": 12, "type": "recording",
   "body": "Merbabu via Selo, cerah sampai puncak",
   "photo_url": "https://rutestrip.ai.id/storage/posts/ab12.jpg",
+  "video_url": null,
   "track": [[-7.45, 110.43], ...],
   "stats": {"distance_km": 9.4, "gain_m": 1320, "moving_s": 18600},
   "place": {"lat": -7.45, "lng": 110.43, "label": "Sumber air"},
@@ -111,7 +112,7 @@ Post JSON:
 }
 ```
 
-`type` is `status`, `photo`, `recording` or `story`. `photo_url`, `track`, `stats`, `place`,
+`type` is `status`, `photo`, `video`, `recording` or `story`. `video_url` is the MP4 of a `video` post, whose `photo_url`, when set, is its cover image; a client that does not know `video` can show the cover and the text. `photo_url`, `track`, `stats`, `place`,
 `route` and `expires_at` may be null. `body` is plain text (show it as text, never as HTML).
 Lists are pages of 20: `{"data": [...], "next_cursor": "opaque" | null}`; pass
 `?cursor=<next_cursor>` for the next page. Errors: `{"error": "...", "errors"?: {...}}`
@@ -121,7 +122,7 @@ with 401, 403, 404, 422 or 429.
 |---|---|---|
 | GET | `/feed?scope=following\|all&cursor=` | `following` (default): my posts, those of people I follow, and the official AI account (`ai@rutestrip.ai.id`, shown to everyone whether followed or not). `all`: everyone. Stories are never in the feed. Newest first. 60/min. |
 | GET | `/stories` | Active stories of me, the people I follow, and the official AI account: `{"data": [{"author": {id, name, bio}, "items": [Post, ...]}]}`. My group first, then the author with the newest story; items oldest first. |
-| POST | `/posts` | Multipart: `type`, `body?` (max 2000), `photo?` (JPEG, PNG or WebP by content, max 8 MB), `track?` (JSON string, `[[lat, lng], ...]`), `stats?` (JSON string), `place?` (JSON string, `label` max 80), `route_id?`, `client_id?` (max 40, `A-Z a-z 0-9 . _ : -`). `status` needs `body` or `place`; `photo` needs `photo`; `recording` needs a `track` of at least 2 points; `story` needs `photo` or `body` and expires 24 h later. Photos are re-encoded to JPEG (longest side 1600 px, quality 82, EXIF removed) under a random name in `storage/app/public/posts`. Tracks are thinned to 600 points. 201 with the Post; the same `client_id` from the same account returns the first post with 200 (422 on `client_id` when that post was deleted since). 10/min and 30/day per account (429 with `Retry-After`). |
+| POST | `/posts` | Multipart: `type`, `body?` (max 2000), `photo?` (JPEG, PNG or WebP by content, max 8 MB), `video?` (MP4 by content, max 64 MB, only with `type=video`), `track?` (JSON string, `[[lat, lng], ...]`), `stats?` (JSON string), `place?` (JSON string, `label` max 80), `route_id?`, `client_id?` (max 40, `A-Z a-z 0-9 . _ : -`). `status` needs `body` or `place`; `photo` needs `photo`; `video` needs `video` and takes `photo` as an optional cover; `recording` needs a `track` of at least 2 points; `story` needs `photo` or `body` and expires 24 h later. Photos are re-encoded to JPEG (longest side 1600 px, quality 82, EXIF removed) under a random name in `storage/app/public/posts`. Videos are stored as uploaded (not re-encoded, metadata kept), so PHP `upload_max_filesize` and `post_max_size` must allow 64 MB plus the cover. Tracks are thinned to 600 points. 201 with the Post; the same `client_id` from the same account returns the first post with 200 (422 on `client_id` when that post was deleted since). 10/min and 30/day per account (429 with `Retry-After`). |
 | GET | `/posts/{id}` | 404 when deleted (by the owner or an admin) or an expired story. |
 | DELETE | `/posts/{id}` | Owner only (403 otherwise). `{"deleted": true}`. |
 | POST / DELETE | `/posts/{id}/like` | `{"liked": bool, "likes_count": n}`. Repeating is harmless. 60/min. |

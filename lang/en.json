@@ -2418,5 +2418,16 @@
     "Medan 3D di tiap jalur, bisa direkam jadi video.": "3D terrain on every trail, which you can record as a video.",
     "Pendaki juga bisa mengisi jam rencana tiba di basecamp. Kalau jam itu lewat dan berbagi lokasi belum dihentikan, halaman lacak menampilkan peringatan.": "The hiker can also set the time they plan to be back at basecamp. If that time passes and sharing has not been stopped, the tracking page shows a warning.",
     "Masuk atau daftar dulu untuk mengunduh file GPX. Gratis.": "Sign in or create an account first to download the GPX file. It is free.",
-    "Perlu masuk atau daftar dulu untuk mengunduh GPX.": "You need to sign in or create an account to download the GPX."
+    "Perlu masuk atau daftar dulu untuk mengunduh GPX.": "You need to sign in or create an account to download the GPX.",
+    "Video": "Video",
+    "Pilih video": "Choose a video",
+    "MP4 sampai :mb MB. Foto yang dipilih jadi sampulnya. Data di dalam file video tidak dihapus.": "MP4 up to :mb MB. The chosen photo becomes its cover. Data inside the video file is not removed.",
+    "Video dari :name": "Video by :name",
+    "Video dari :name di Linimasa RuteStrip.": "Video by :name on the RuteStrip timeline.",
+    "Unduh video": "Download the video",
+    "Video hanya bisa dikirim sebagai kiriman video.": "A video can only be sent as a video post.",
+    "Pilih video yang mau dibagikan.": "Choose the video you want to share.",
+    "Video gagal diunggah. Coba lagi.": "The video could not be uploaded. Try again.",
+    "Video maks. :mb MB.": "Video up to :mb MB.",
+    "Video harus berupa file MP4.": "The video must be an MP4 file."
 }

@@ -135,6 +135,55 @@ class SocialApiTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles('posts'));
     }
 
+    /** The smallest file PHP's fileinfo reads as video/mp4: one "ftyp" box. */
+    private function mp4(string $name = 'jalur.mp4'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, "\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" . str_repeat("\x00", 64));
+    }
+
+    public function test_video_post_stores_the_mp4_and_an_optional_cover(): void
+    {
+        $me = $this->signedIn();
+
+        $plain = $this->post('/api/v1/posts', ['type' => 'video', 'video' => $this->mp4()], ['Accept' => 'application/json'])
+            ->assertStatus(201)->assertJsonPath('type', 'video')->assertJsonPath('photo_url', null)->json();
+        $post = Post::findOrFail($plain['id']);
+        $this->assertStringEndsWith('.mp4', $post->video_path);
+        $this->assertSame($post->videoUrl(), $plain['video_url']);
+        Storage::disk('public')->assertExists($post->video_path);
+
+        $covered = $this->post('/api/v1/posts', [
+            'type' => 'video', 'body' => 'Enam jalur Prau', 'video' => $this->mp4(), 'photo' => UploadedFile::fake()->image('sampul.png', 1080, 1920),
+        ], ['Accept' => 'application/json'])->assertStatus(201)->json();
+        $this->assertNotNull($covered['photo_url']);
+        $this->assertNotNull($covered['video_url']);
+
+        // Deleting the post removes both files.
+        $both = Post::findOrFail($covered['id']);
+        $this->deleteJson("/api/v1/posts/{$both->id}")->assertOk();
+        Storage::disk('public')->assertMissing($both->video_path);
+        Storage::disk('public')->assertMissing($both->photo_path);
+
+        $this->assertSame(1, Post::where('user_id', $me->id)->count());
+    }
+
+    public function test_video_is_checked_by_content_and_only_video_posts_take_one(): void
+    {
+        $this->signedIn();
+        $json = ['Accept' => 'application/json'];
+
+        $this->post('/api/v1/posts', ['type' => 'video'], $json)->assertStatus(422)->assertJsonStructure(['errors' => ['video']]);
+        $this->post('/api/v1/posts', ['type' => 'video', 'video' => UploadedFile::fake()->createWithContent('klip.mp4', '<?php echo "hi";')], $json)
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['video']]);
+        $this->post('/api/v1/posts', ['type' => 'video', 'video' => UploadedFile::fake()->create('besar.mp4', SocialService::VIDEO_MAX_KB + 10, 'video/mp4')], $json)
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['video']]);
+        $this->post('/api/v1/posts', ['type' => 'story', 'body' => 'Cerita', 'video' => $this->mp4()], $json)
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['video']]);
+
+        $this->assertSame(0, Post::count());
+        $this->assertSame([], Storage::disk('public')->allFiles('posts'));
+    }
+
     public function test_recording_post_keeps_track_and_stats_and_thins_long_tracks(): void
     {
         $this->signedIn();

@@ -48,7 +48,7 @@ class SocialApiController extends Controller
     public function store(Request $request): JsonResponse
     {
         try {
-            [$post, $created] = $this->social->createPost($request->user(), $request->all(), $this->photo($request));
+            [$post, $created] = $this->social->createPost($request->user(), $request->all(), $this->photo($request), $this->photo($request, 'video'));
         } catch (ValidationException $e) {
             return $this->invalid($e);
         } catch (HttpException $e) {
@@ -306,9 +306,9 @@ class SocialApiController extends Controller
         return response()->json(['avatar_url' => $me->fresh()->avatarUrl()]);
     }
 
-    private function photo(Request $request): ?\Illuminate\Http\UploadedFile
+    private function photo(Request $request, string $field = 'photo'): ?\Illuminate\Http\UploadedFile
     {
-        $file = $request->file('photo');
+        $file = $request->file($field);
 
         return $file instanceof \Illuminate\Http\UploadedFile ? $file : null;
     }

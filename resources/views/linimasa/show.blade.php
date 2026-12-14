@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $typeLabels = ['status' => __('Status'), 'photo' => __('Foto'), 'recording' => __('Rekaman'), 'story' => __('Cerita')];
+    $typeLabels = ['status' => __('Status'), 'photo' => __('Foto'), 'video' => __('Video'), 'recording' => __('Rekaman'), 'story' => __('Cerita')];
     $name = $post['author']['name'];
     $isEn = app()->getLocale() === 'en';
     $num = fn ($v, int $d = 0) => number_format((float) $v, $d, $isEn ? '.' : ',', $isEn ? ',' : '.');
@@ -9,6 +9,7 @@
         ? \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $post['body']), 200)
         : match (true) {
             $post['type'] === 'recording' && isset($post['stats']['distance_km']) => __('Rekaman pendakian :km km dari :name di RuteStrip.', ['km' => $num($post['stats']['distance_km'], 1), 'name' => $name]),
+            ($post['video_url'] ?? null) !== null => __('Video dari :name di Linimasa RuteStrip.', ['name' => $name]),
             $post['photo_url'] !== null => __('Foto dari :name di Linimasa RuteStrip.', ['name' => $name]),
             default => __('Kiriman :name di Linimasa RuteStrip.', ['name' => $name]),
         };

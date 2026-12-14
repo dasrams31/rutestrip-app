@@ -8,7 +8,7 @@
     $full = $full ?? false;
     $isEn = app()->getLocale() === 'en';
     $num = fn ($v, int $d = 0) => number_format((float) $v, $d, $isEn ? '.' : ',', $isEn ? ',' : '.');
-    $typeLabels = ['status' => __('Status'), 'photo' => __('Foto'), 'recording' => __('Rekaman'), 'story' => __('Cerita')];
+    $typeLabels = ['status' => __('Status'), 'photo' => __('Foto'), 'video' => __('Video'), 'recording' => __('Rekaman'), 'story' => __('Cerita')];
     $created = \Illuminate\Support\Carbon::parse($p['created_at'])->locale(app()->getLocale());
     $expires = $p['expires_at'] ? \Illuminate\Support\Carbon::parse($p['expires_at'])->locale(app()->getLocale()) : null;
     $postUrl = route('posts.show', $p['id']);
@@ -80,7 +80,17 @@
     @endif
     @endif
 
-    @if($p['photo_url'])
+    @if($p['video_url'] ?? null)
+    {{-- The cover photo, when the post has one, is the poster; nothing loads until play is pressed. --}}
+    <div class="mt-3 bg-[#03291f]">
+        <video controls playsinline preload="{{ $p['photo_url'] ? 'none' : 'metadata' }}" @if($p['photo_url']) poster="{{ $p['photo_url'] }}" @endif
+               class="block w-full h-auto {{ $full ? 'max-h-[80vh]' : 'max-h-[32rem]' }} mx-auto"
+               aria-label="{{ __('Video dari :name', ['name' => $p['author']['name']]) }}">
+            <source src="{{ $p['video_url'] }}" type="video/mp4">
+            <a href="{{ $p['video_url'] }}">{{ __('Unduh video') }}</a>
+        </video>
+    </div>
+    @elseif($p['photo_url'])
     <div class="mt-3 bg-[#eef4ef]">
         @if($full)
         <img src="{{ $p['photo_url'] }}" alt="{{ __('Foto dari :name', ['name' => $p['author']['name']]) }}" class="block w-full h-auto max-h-[80vh] object-contain mx-auto" decoding="async">

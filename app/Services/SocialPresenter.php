@@ -42,6 +42,7 @@ class SocialPresenter
             'type'           => $p->type,
             'body'           => $p->body,
             'photo_url'      => $p->photoUrl(),
+            'video_url'      => $p->videoUrl(),
             'track'          => is_array($p->track) && count($p->track) >= 2 ? $p->track : null,
             'stats'          => $stats ? [
                 'distance_km' => isset($stats['distance_km']) ? (float) $stats['distance_km'] : null,

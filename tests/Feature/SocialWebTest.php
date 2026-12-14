@@ -147,6 +147,20 @@ class SocialWebTest extends TestCase
         Storage::disk('public')->assertExists(Post::where('type', 'photo')->value('photo_path'));
     }
 
+    public function test_web_composer_posts_a_video_and_the_card_plays_it(): void
+    {
+        $me  = User::factory()->create();
+        $mp4 = fn () => UploadedFile::fake()->createWithContent('jalur.mp4', "\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" . str_repeat("\x00", 64));
+
+        $this->actingAs($me)->post('/linimasa', ['body' => 'Enam jalur Prau', 'video' => $mp4()])->assertRedirect();
+        $this->actingAs($me)->post('/linimasa', ['body' => 'Cerita', 'story' => '1', 'video' => $mp4()])->assertSessionHasErrors('video');
+
+        $post = Post::sole();
+        $this->assertSame('video', $post->type);
+        Storage::disk('public')->assertExists($post->video_path);
+        $this->get("/p/{$post->id}")->assertOk()->assertSee('<video', false)->assertSee($post->videoUrl(), false);
+    }
+
     public function test_like_save_follow_forms_work_with_and_without_fetch(): void
     {
         $me     = User::factory()->create();

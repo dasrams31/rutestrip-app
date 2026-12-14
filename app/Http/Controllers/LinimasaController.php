@@ -72,15 +72,21 @@ class LinimasaController extends Controller
         ]);
     }
 
-    /** POST /linimasa: the web composer (status, photo, or either as a 24 h story). */
+    /** POST /linimasa: the web composer (status, photo or video; status and photo also as a 24 h story). */
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         $photo = $request->file('photo');
         $input = $request->only(['body', 'route_id']);
-        $input['type'] = $request->boolean('story') ? 'story' : ($photo ? 'photo' : 'status');
+        $video = $request->file('video');
+        $input['type'] = $request->boolean('story') ? 'story' : ($video ? 'video' : ($photo ? 'photo' : 'status'));
 
         try {
-            [$post] = $this->social->createPost($request->user(), $input, $photo instanceof \Illuminate\Http\UploadedFile ? $photo : null);
+            [$post] = $this->social->createPost(
+                $request->user(),
+                $input,
+                $photo instanceof \Illuminate\Http\UploadedFile ? $photo : null,
+                $video instanceof \Illuminate\Http\UploadedFile ? $video : null,
+            );
         } catch (HttpException $e) {
             if ($request->expectsJson()) {
                 return response()->json(['error' => $e->getMessage()], $e->getStatusCode(), $e->getHeaders());

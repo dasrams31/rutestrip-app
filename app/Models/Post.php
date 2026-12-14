@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * One Linimasa post (docs/API.md): status, photo, recording or story.
+ * One Linimasa post (docs/API.md): status, photo, video, recording or story.
  * Body is plain text; a story disappears 24 h after it was posted (expires_at).
  * A soft-deleted post (by its owner or an admin) never shows again.
  */
@@ -18,12 +18,12 @@ class Post extends Model
 {
     use SoftDeletes;
 
-    public const TYPES = ['status', 'photo', 'recording', 'story'];
+    public const TYPES = ['status', 'photo', 'video', 'recording', 'story'];
 
     public const STORY_HOURS = 24;
 
     protected $fillable = [
-        'user_id', 'type', 'body', 'photo_path', 'track', 'stats', 'place',
+        'user_id', 'type', 'body', 'photo_path', 'video_path', 'track', 'stats', 'place',
         'route_id', 'expires_at', 'client_id',
     ];
 
@@ -75,5 +75,10 @@ class Post extends Model
     public function photoUrl(): ?string
     {
         return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
+    }
+
+    public function videoUrl(): ?string
+    {
+        return $this->video_path ? Storage::disk('public')->url($this->video_path) : null;
     }
 }

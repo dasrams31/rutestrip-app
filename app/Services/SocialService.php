@@ -56,6 +56,9 @@ class SocialService
     /** Larger images are refused before decoding (memory). */
     public const PHOTO_MAX_PIXELS = 50_000_000;
 
+    /** A video post is one MP4, stored as uploaded (the server does not re-encode video). */
+    public const VIDEO_MAX_KB = 65536;
+
     public const POSTS_PER_DAY = 30;
 
     public function __construct(private RouteApiPresenter $routes)
@@ -71,7 +74,7 @@ class SocialService
      * @throws HttpException 429 after POSTS_PER_DAY posts in 24 h
      * @throws ValidationException
      */
-    public function createPost(User $user, array $input, ?UploadedFile $photo): array
+    public function createPost(User $user, array $input, ?UploadedFile $photo, ?UploadedFile $video = null): array
     {
         $clientId = $this->clientId($input['client_id'] ?? null);
         if ($clientId !== null && ($existing = $this->byClientId($user, $clientId))) {
@@ -84,23 +87,24 @@ class SocialService
                 null, ['Retry-After' => (string) RateLimiter::availableIn($dayKey)]);
         }
 
-        $data = $this->validatePost($input, $photo);
+        $data = $this->validatePost($input, $photo, $video);
         $data['user_id']   = $user->id;
         $data['client_id'] = $clientId;
         if ($data['type'] === 'story') {
             $data['expires_at'] = now()->addHours(Post::STORY_HOURS);
         }
-        if ($photo && in_array($data['type'], ['photo', 'recording', 'story'], true)) {
+        if ($photo && in_array($data['type'], ['photo', 'video', 'recording', 'story'], true)) {
             $data['photo_path'] = $this->storePhoto($photo);
+        }
+        if ($video && $data['type'] === 'video') {
+            $data['video_path'] = $this->storeVideo($video);
         }
 
         try {
             $post = Post::create($data);
         } catch (QueryException $e) {
             // Two retries raced past the lookup above: the unique (user_id, client_id) index caught it.
-            if (isset($data['photo_path'])) {
-                Storage::disk('public')->delete($data['photo_path']);
-            }
+            Storage::disk('public')->delete(array_filter([$data['photo_path'] ?? null, $data['video_path'] ?? null]));
             if ($clientId !== null && ($existing = $this->byClientId($user, $clientId))) {
                 return [$existing, false];
             }
@@ -117,7 +121,7 @@ class SocialService
      *
      * @throws ValidationException
      */
-    public function validatePost(array $input, ?UploadedFile $photo): array
+    public function validatePost(array $input, ?UploadedFile $photo, ?UploadedFile $video = null): array
     {
         $errors = [];
         $type   = $input['type'] ?? null;
@@ -140,6 +144,15 @@ class SocialService
             $photoError ? $errors['photo'] = $photoError : $hasPhoto = true;
         }
 
+        // A video is only taken by a video post; its photo, when sent, is the cover.
+        $hasVideo = false;
+        if ($video !== null && $type !== 'video') {
+            $errors['video'] = __('Video hanya bisa dikirim sebagai kiriman video.');
+        } elseif ($video !== null) {
+            $videoError = $this->videoError($video);
+            $videoError ? $errors['video'] = $videoError : $hasVideo = true;
+        }
+
         $routeId = null;
         if (isset($input['route_id']) && $input['route_id'] !== '' && $input['route_id'] !== null) {
             $routeId = filter_var($input['route_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -153,6 +166,7 @@ class SocialService
         $need = match ($type) {
             'status'    => $body === null && $place === null && ! isset($errors['place']) ? ['body', __('Tulis sesuatu atau tandai lokasi.')] : null,
             'photo'     => ! $hasPhoto && ! isset($errors['photo']) ? ['photo', __('Pilih foto yang mau dibagikan.')] : null,
+            'video'     => ! $hasVideo && ! isset($errors['video']) ? ['video', __('Pilih video yang mau dibagikan.')] : null,
             'recording' => $track === null && ! isset($errors['track']) ? ['track', __('Rekaman perlu jalur dengan minimal 2 titik.')] : null,
             'story'     => $body === null && ! $hasPhoto && ! isset($errors['photo']) ? ['body', __('Cerita perlu foto atau tulisan.')] : null,
         };
@@ -174,12 +188,12 @@ class SocialService
         ];
     }
 
-    /** Soft delete; the photo file goes too (nobody can see the post again). */
+    /** Soft delete; the photo and video files go too (nobody can see the post again). */
     public function deletePost(Post $post): void
     {
         $post->delete();
-        if ($post->photo_path) {
-            Storage::disk('public')->delete($post->photo_path);
+        if ($files = array_filter([$post->photo_path, $post->video_path])) {
+            Storage::disk('public')->delete($files);
         }
     }
 
@@ -671,6 +685,30 @@ class SocialService
         }
 
         return null;
+    }
+
+    /** Checks the bytes, not the name: an MP4 file up to VIDEO_MAX_KB. */
+    public function videoError(UploadedFile $video): ?string
+    {
+        if (! $video->isValid()) {
+            return __('Video gagal diunggah. Coba lagi.');
+        }
+        if ($video->getSize() > self::VIDEO_MAX_KB * 1024) {
+            return __('Video maks. :mb MB.', ['mb' => self::VIDEO_MAX_KB / 1024]);
+        }
+        // An MP4 starts with a box whose type, at bytes 4 to 7, is "ftyp".
+        $head = (string) @file_get_contents($video->getRealPath(), false, null, 0, 12);
+        if (substr($head, 4, 4) !== 'ftyp' || $video->getMimeType() !== 'video/mp4') {
+            return __('Video harus berupa file MP4.');
+        }
+
+        return null;
+    }
+
+    /** Stores the MP4 as uploaded under a random name in storage/app/public/posts. */
+    public function storeVideo(UploadedFile $video): string
+    {
+        return $video->storeAs('posts', Str::random(40) . '.mp4', 'public');
     }
 
     /**
