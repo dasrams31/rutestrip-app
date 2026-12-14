@@ -2429,5 +2429,22 @@
     "Pilih video yang mau dibagikan.": "Choose the video you want to share.",
     "Video gagal diunggah. Coba lagi.": "The video could not be uploaded. Try again.",
     "Video maks. :mb MB.": "Video up to :mb MB.",
-    "Video harus berupa file MP4.": "The video must be an MP4 file."
+    "Video harus berupa file MP4.": "The video must be an MP4 file.",
+    "Jalur favorit, catatan pendakian, linimasa, dan kiriman jalurmu ada di sini.": "Your favourite trails, hiking record, timeline and trail submissions are here.",
+    ":count sertifikat menunggu ditinjau admin": ":count certificates waiting for admin review",
+    "Belum ada sertifikat yang terbit.": "No certificate issued yet.",
+    "Kirim foto puncakmu untuk diperiksa admin. Gelar dan badge muncul di sini setelah sertifikat pertamamu terbit.": "Send your summit photo for an admin to check. Your title and badges appear here once your first certificate is issued.",
+    ":have dari :all badge didapat.": ":have of :all badges earned.",
+    "Lihat semua badge": "See all badges",
+    "komentar": "comments",
+    "Unggah file GPX dari pendakianmu, atau rekam jalur dengan aplikasi Android lalu kirim dari sana.": "Upload a GPX file from your hike, or record a trail with the Android app and send it from there.",
+    "Lacak posisi": "Position tracking",
+    "Buka tautan lacak": "Open a tracking link",
+    "Berbagi lokasi": "Location sharing",
+    "Lewat jam kembali": "Past return time",
+    "Rencana tiba di basecamp": "Planned return to basecamp",
+    "Sudah turun? Hentikan berbagi lokasi di aplikasi supaya orang di rumah tahu kamu aman.": "Already down? Stop location sharing in the app so the people at home know you are safe.",
+    "Lihat halaman yang dibuka keluarga": "See the page your family opens",
+    "Tidak ada tautan lacak yang aktif.": "No tracking link is active.",
+    "Tautan lacak dimulai dari aplikasi Android saat kamu berangkat. Keluarga membukanya di browser tanpa akun, dan tautan yang masih berjalan tampil di sini.": "A tracking link starts in the Android app when you set off. Your family opens it in a browser without an account, and links that are still running show up here."
 }
