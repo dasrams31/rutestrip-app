@@ -93,6 +93,10 @@ Route::middleware(['auth', 'throttle:10,1'])->group(function () {
     Route::post('/routes', [RouteController::class, 'store'])->name('routes.store');
     Route::post('/routes-batch', [RouteController::class, 'storeBatch'])->name('routes.batch.store');
 });
+// Asked every few seconds by the upload page while it waits; own limit, so the checks
+// do not use up the upload limit above.
+Route::get('/routes/upload-status', [RouteController::class, 'uploadStatus'])
+    ->middleware(['auth', 'throttle:60,1,upload-status'])->name('routes.upload-status');
 
 // Public Routes - View
 Route::get('/routes', [RouteController::class, 'index'])->name('routes.index');

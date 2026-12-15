@@ -75,6 +75,44 @@ class GpxUploadTest extends TestCase
         $this->get(route('routes.index'))->assertOk()->assertSee('Rama Pendaki');
     }
 
+    public function test_upload_page_posts_with_fetch_and_can_ask_whether_the_trail_arrived(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $since = now()->subMinute()->timestamp;
+
+        $this->actingAs($user)->get(route('routes.create'))->assertOk()->assertSee('upload-status?since=', false);
+        $this->getJson(route('routes.upload-status', ['since' => $since]))->assertOk()->assertExactJson(['done' => false, 'redirect' => null]);
+
+        // What the page sends: JSON back instead of a redirect, the success note kept for the next page.
+        $this->postJson(route('routes.store'), ['name' => 'Gunung Andong', 'gpx_file' => $this->gpx()])
+            ->assertOk()->assertExactJson(['redirect' => route('routes.index')])
+            ->assertSessionHas('success');
+        $this->assertSame(1, HikingRoute::count());
+
+        // A cut-off request: the page finds out the trail is there.
+        $this->getJson(route('routes.upload-status', ['since' => $since]))->assertOk()->assertExactJson(['done' => true, 'redirect' => route('routes.index')]);
+
+        $this->getJson(route('routes.upload-status', ['since' => $since]))->assertOk();
+        $this->get(route('routes.index'))->assertOk()->assertSee('Jalur pendakian berhasil ditambahkan!');
+
+        // Someone else's trail does not count, and neither does one from before the page was opened.
+        $this->actingAs(User::factory()->create())->getJson(route('routes.upload-status', ['since' => $since]))->assertJson(['done' => false]);
+        $this->actingAs($user)->getJson(route('routes.upload-status', ['since' => now()->addMinute()->timestamp]))->assertJson(['done' => false]);
+
+        // Errors come back as JSON the page can show, and nothing is stored.
+        $this->postJson(route('routes.store'), ['name' => 'X', 'gpx_file' => $this->gpx('catatan.txt')])
+            ->assertStatus(422)->assertJsonValidationErrors('gpx_file');
+        $this->postJson(route('routes.store'), ['name' => 'X', 'gpx_file' => $this->gpx('rusak.gpx', '<html></html>')])
+            ->assertStatus(422)->assertJsonPath('errors.gpx_file.0', 'Isi file bukan GPX yang valid.');
+        $this->postJson(route('routes.store'), ['gpx_file' => $this->gpx()])->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->assertSame(1, HikingRoute::count());
+    }
+
+    public function test_guests_cannot_ask_for_upload_status(): void
+    {
+        $this->getJson(route('routes.upload-status', ['since' => 1]))->assertUnauthorized();
+    }
+
     public function test_routes_without_uploader_are_credited_to_the_team(): void
     {
         $route = HikingRoute::create(['name' => 'Mt. Semeru', 'gpx_file_path' => 'gpx_files/x.gpx']);

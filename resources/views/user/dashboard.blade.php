@@ -26,6 +26,7 @@
     $when = fn ($time) => $time->copy()->timezone(\App\Services\RouteConditionsService::TIMEZONE)->translatedFormat('d M Y, H:i') . ' WIB';
     $headActions = array_values(array_filter([
         ['href' => route('search.index'), 'label' => __('Cari jalur'), 'style' => 'sign', 'icon' => 'search'],
+        ['href' => route('certificates.create'), 'label' => __('Sertifikatku'), 'icon' => 'check-badge'],
         Route::has('settings') ? ['href' => route('settings'), 'label' => __('Pengaturan akun'), 'icon' => 'cog'] : null,
         $user->isAdmin() ? ['href' => route('admin.dashboard'), 'label' => __('Panel admin'), 'icon' => 'shield-check'] : null,
     ]));

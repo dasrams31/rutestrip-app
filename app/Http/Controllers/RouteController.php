@@ -70,15 +70,21 @@ class RouteController extends Controller
             'clean_track' => 'nullable|boolean',
         ]);
 
+        // The upload page posts with fetch() and asks for JSON, so a slow server never
+        // leaves the browser on a blank page; a plain form post still gets redirects.
+        $fail = fn (string $message) => $request->expectsJson()
+            ? response()->json(['message' => $message, 'errors' => ['gpx_file' => [$message]]], 422)
+            : back()->withErrors(['gpx_file' => $message])->withInput();
+
         // Validate file extension
         $gpxFile   = $request->file('gpx_file');
         $extension = strtolower($gpxFile->getClientOriginalExtension());
         if (! in_array($extension, ['gpx', 'xml'])) {
-            return back()->withErrors(['gpx_file' => 'File harus berformat GPX atau XML.'])->withInput();
+            return $fail('File harus berformat GPX atau XML.');
         }
 
         if (! $this->isValidGpx($gpxFile->getRealPath())) {
-            return back()->withErrors(['gpx_file' => 'Isi file bukan GPX yang valid.'])->withInput();
+            return $fail('Isi file bukan GPX yang valid.');
         }
 
         // Store GPX file under a safe name with a .gpx extension
@@ -123,16 +129,48 @@ class RouteController extends Controller
                 trim($request->input('change_log') . ' ' . $cleanNote) ?: null
             );
 
-            return redirect()->route('routes.index')
-                ->with('success', trim(__('Jalur pendakian berhasil ditambahkan!') . ' ' . GpxTrackCleaner::summary($cleaning)));
+            $success = trim(__('Jalur pendakian berhasil ditambahkan!') . ' ' . GpxTrackCleaner::summary($cleaning));
+
+            if ($request->expectsJson()) {
+                $request->session()->flash('success', $success);
+
+                return response()->json(['redirect' => route('routes.index')]);
+            }
+
+            return redirect()->route('routes.index')->with('success', $success);
 
         } catch (\Exception $e) {
             // Delete uploaded file if processing fails
             Storage::disk('public')->delete($filePath);
 
-            return back()->withErrors(['gpx_file' => 'Gagal memproses file GPX: ' . $e->getMessage()])
-                ->withInput();
+            return $fail('Gagal memproses file GPX: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * GET /routes/upload-status?since=<unix time the upload page was opened>.
+     * The upload page asks this when its own request was cut off (phone browsers give
+     * up on a request after about a minute): did a trail of mine arrive since then?
+     */
+    public function uploadStatus(Request $request)
+    {
+        // The success note of the finished upload is flashed for one request. Keep it
+        // through these checks so the trail list still shows it.
+        $request->session()->reflash();
+
+        $since = max((int) $request->query('since'), now()->subHour()->timestamp);
+
+        $route = HikingRoute::withoutGlobalScopes()
+            ->where('uploaded_by', Auth::id())
+            ->where('created_at', '>=', \Illuminate\Support\Carbon::createFromTimestamp($since))
+            ->whereHas('gpxVersions')
+            ->latest('id')
+            ->first();
+
+        return response()->json([
+            'done'     => (bool) $route,
+            'redirect' => $route ? route('routes.index') : null,
+        ])->header('Cache-Control', 'no-store');
     }
 
     /**

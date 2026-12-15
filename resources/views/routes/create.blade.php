@@ -114,6 +114,7 @@
                     <button type="submit" class="rs-sign w-full sm:w-auto mt-4 text-base" id="submit-btn">
                         <x-icon name="upload" class="w-5 h-5" /> <span id="btn-text">{{ __('Unggah dan hitung jalurnya') }}</span>
                     </button>
+                    <p id="upload-status" class="rs-hint hidden" role="status" aria-live="polite"></p>
                 </div>
             </form>
 
@@ -144,7 +145,13 @@
         wrongType: @js(__('File ini bukan .gpx atau .xml.')),
         uploading: @js(__('Sedang mengunggah dan menghitung...')),
         idle: @js(__('Unggah dan hitung jalurnya')),
+        slow: @js(__('Masih diproses. File besar bisa butuh satu sampai dua menit. Jangan tutup halaman ini.')),
+        checking: @js(__('Sambungan terputus saat menunggu server. Kami sedang memeriksa apakah jalurmu sudah masuk.')),
+        unknown: @js(__('Kami belum bisa memastikan jalurmu masuk. Lihat daftar jalur dulu sebelum mengunggah ulang, supaya tidak dobel.')),
+        expired: @js(__('Sesi kamu sudah habis. Muat ulang halaman ini, lalu unggah lagi.')),
+        failed: @js(__('Unggahan gagal. Coba lagi sebentar lagi.')),
     };
+    const statusUrl = @js(route('routes.upload-status', ['since' => now()->timestamp]));
     const input = document.getElementById('gpx_file');
     const dropzone = document.getElementById('dropzone');
     const content = document.getElementById('dropzone-content');
@@ -209,16 +216,92 @@
         render();
     });
 
-    document.getElementById('uploadForm').addEventListener('submit', function () {
-        const btn = document.getElementById('submit-btn');
+    const form = document.getElementById('uploadForm');
+    const btn = document.getElementById('submit-btn');
+    const btnText = document.getElementById('btn-text');
+    const statusEl = document.getElementById('upload-status');
+    let busy = false;
+    let left = false;
+    let timers = [];
+
+    function say(message) {
+        statusEl.textContent = message || '';
+        statusEl.classList.toggle('hidden', !message);
+    }
+
+    function reset() {
+        busy = false;
+        timers.forEach(clearTimeout);
+        timers = [];
+        btn.disabled = false;
+        btnText.textContent = i18n.idle;
+    }
+
+    function go(url) {
+        if (left) return;
+        left = true;
+        window.location.assign(url);
+    }
+
+    // Asks the server whether the trail arrived. Used while the upload request is slow
+    // and after it was cut off: phone browsers drop a request that waits about a minute,
+    // while the server finishes the trail anyway.
+    function check(triesLeft, giveUp) {
+        if (left || !busy) return;
+        fetch(statusUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({}))
+            .then((data) => {
+                if (left || !busy) return;
+                if (data.done && data.redirect) return go(data.redirect);
+                if (triesLeft > 0) timers.push(setTimeout(() => check(triesLeft - 1, giveUp), 5000));
+                else if (giveUp) giveUp();
+            });
+    }
+
+    form.addEventListener('submit', function (e) {
+        if (!window.fetch || !window.FormData) return; // very old browser: plain form post
+        e.preventDefault();
+        if (busy) return;
+        busy = true;
         btn.disabled = true;
-        document.getElementById('btn-text').textContent = i18n.uploading;
+        btnText.textContent = i18n.uploading;
+        say('');
+        showError('');
+
+        timers.push(setTimeout(() => { if (busy) { say(i18n.slow); check(60, null); } }, 20000));
+
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        }).then((r) => r.json().catch(() => ({})).then((data) => {
+            if (left) return;
+            if (r.ok && data.redirect) return go(data.redirect);
+            reset();
+            say('');
+            if (r.status === 422 && data.errors) {
+                showError(Object.values(data.errors).map((list) => list.join(' ')).join(' '));
+            } else if (r.status === 401 || r.status === 419) {
+                showError(i18n.expired);
+            } else {
+                showError(data.message && r.status < 500 ? data.message : i18n.failed);
+            }
+            clientError.scrollIntoView({ block: 'center' });
+        })).catch(() => {
+            // The request never came back. The server may still be working on it.
+            if (left) return;
+            timers.forEach(clearTimeout);
+            timers = [];
+            say(i18n.checking);
+            check(36, () => { reset(); say(i18n.unknown); });
+        });
     });
 
     // Back/forward cache: never leave the button stuck on "uploading".
-    window.addEventListener('pageshow', function () {
-        document.getElementById('submit-btn').disabled = false;
-        document.getElementById('btn-text').textContent = i18n.idle;
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) { left = false; reset(); say(''); }
     });
 
     render();

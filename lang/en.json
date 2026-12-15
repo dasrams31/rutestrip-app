@@ -2446,5 +2446,10 @@
     "Sudah turun? Hentikan berbagi lokasi di aplikasi supaya orang di rumah tahu kamu aman.": "Already down? Stop location sharing in the app so the people at home know you are safe.",
     "Lihat halaman yang dibuka keluarga": "See the page your family opens",
     "Tidak ada tautan lacak yang aktif.": "No tracking link is active.",
-    "Tautan lacak dimulai dari aplikasi Android saat kamu berangkat. Keluarga membukanya di browser tanpa akun, dan tautan yang masih berjalan tampil di sini.": "A tracking link starts in the Android app when you set off. Your family opens it in a browser without an account, and links that are still running show up here."
+    "Tautan lacak dimulai dari aplikasi Android saat kamu berangkat. Keluarga membukanya di browser tanpa akun, dan tautan yang masih berjalan tampil di sini.": "A tracking link starts in the Android app when you set off. Your family opens it in a browser without an account, and links that are still running show up here.",
+    "Masih diproses. File besar bisa butuh satu sampai dua menit. Jangan tutup halaman ini.": "Still working. A large file can take a minute or two. Keep this page open.",
+    "Sambungan terputus saat menunggu server. Kami sedang memeriksa apakah jalurmu sudah masuk.": "The connection dropped while waiting for the server. We are checking whether your trail arrived.",
+    "Kami belum bisa memastikan jalurmu masuk. Lihat daftar jalur dulu sebelum mengunggah ulang, supaya tidak dobel.": "We could not confirm that your trail arrived. Check the trail list before uploading again, so it is not added twice.",
+    "Sesi kamu sudah habis. Muat ulang halaman ini, lalu unggah lagi.": "Your session has expired. Reload this page, then upload again.",
+    "Unggahan gagal. Coba lagi sebentar lagi.": "The upload failed. Try again in a moment."
 }
