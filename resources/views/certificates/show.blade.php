@@ -20,36 +20,63 @@
     .rs-cert { background: #fbfaf5; border: 10px solid #053b30; outline: 1px solid #053b30; outline-offset: -18px; color: #14261f; }
     .rs-cert-name { font-size: clamp(2.25rem, 7vw, 4.25rem); line-height: .95; }
     .rs-cert-route { font-size: clamp(1.5rem, 4.2vw, 2.5rem); line-height: 1; }
-    /* Print: the certificate alone, always on one A4 landscape page. The layout is written out
-       here in millimetres and points instead of relying on the screen breakpoints, which browsers
-       apply differently to paper. Everything else on the page is removed, not just hidden, so it
-       cannot push a second page. */
+    /* Print: the certificate alone, on one page of whatever paper the person picks (A3, A4, A5,
+       Letter; upright too, where a phone ignores the landscape hint). Every size below is a
+       multiple of --u, one hundredth of the page width, so the whole sheet grows and shrinks with
+       the paper and nothing is cut off. Its shape (1.55 : 1) is a little flatter than any of
+       those papers lying on its side, so the height always fits as well. Browsers without
+       container units fall back to a fixed A4 sheet. Everything else on the page is removed, not
+       just hidden, so it cannot push a second page. */
     @media print {
-        @page { size: A4 landscape; margin: 8mm; }
+        @page { size: landscape; margin: 8mm; }
         html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; }
         body > *:not(main), main > *:not(.rs-app), .rs-cert-page > *:not(.rs-cert) { display: none !important; }
         main, .rs-app, .rs-cert-page { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; background: #fff !important; }
+        .rs-cert-page { --u: 2.81mm; }
+        .rs-cert { width: 281mm; }
+        @supports (width: 1cqw) {
+            .rs-cert-page { container-type: inline-size; --u: 1cqw; }
+            .rs-cert { width: 100%; }
+        }
         .rs-cert {
-            box-sizing: border-box; width: 281mm; height: 193mm; overflow: hidden; padding: 11mm 13mm !important;
-            border-width: 3mm; outline-offset: -5.5mm; display: flex; flex-direction: column;
+            box-sizing: border-box; aspect-ratio: 1.55; overflow: hidden; margin: 0 auto;
+            padding: calc(var(--u) * 3.4) calc(var(--u) * 4.4) !important;
+            border-width: calc(var(--u) * 1.05); outline-width: calc(var(--u) * .12); outline-offset: calc(var(--u) * -1.95);
+            display: flex; flex-direction: column; font-size: calc(var(--u) * 1.45); line-height: 1.35;
             break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact;
         }
-        .rs-cert-body { display: grid !important; grid-template-columns: 1fr; gap: 9mm !important; align-items: center; flex: 1 1 auto; min-height: 0; margin-top: 5mm !important; }
+        .rs-cert > header { gap: calc(var(--u) * 1) !important; }
+        .rs-cert > header > p:first-child { gap: calc(var(--u) * 1) !important; }
+        .rs-cert > header img { width: calc(var(--u) * 4) !important; height: calc(var(--u) * 4) !important; border-radius: calc(var(--u) * .7) !important; }
+        .rs-cert-brand { font-size: calc(var(--u) * 2.8) !important; }
+        .rs-cert-code { font-size: calc(var(--u) * 1.25) !important; }
+        .rs-cert-body { display: grid !important; grid-template-columns: 1fr; gap: calc(var(--u) * 3.2) !important; align-items: center; flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: calc(var(--u) * 1.4) !important; }
         .rs-cert-body.has-photo { grid-template-columns: 7fr 5fr; }
         .rs-cert-body > * { grid-column: auto !important; min-width: 0; }
-        .rs-cert-body figure img { width: 100%; height: 108mm; max-height: 108mm !important; object-fit: cover; }
-        .rs-cert-name { font-size: 40pt; }
-        .rs-cert-route { font-size: 21pt; }
-        .rs-cert-text > * { margin-top: 3mm !important; }
-        .rs-cert-text > .rs-cert-name, .rs-cert-text > .rs-cert-route { margin-top: 0 !important; }
-        .rs-cert-text > dl { margin-top: 5mm !important; padding-top: 3mm !important; }
+        .rs-cert-body figure { display: flex; justify-content: center; }
+        .rs-cert-body figure img {
+            width: auto !important; height: auto !important; max-width: 100% !important; max-height: calc(var(--u) * 36) !important;
+            object-fit: contain; border-width: calc(var(--u) * .4) !important; border-radius: calc(var(--u) * .7) !important; box-shadow: 0 0 0 calc(var(--u) * .08) #dcd8c9 !important;
+        }
+        .rs-cert-text > * { margin-top: calc(var(--u) * 1) !important; font-size: calc(var(--u) * 1.45) !important; }
+        .rs-cert-text > :first-child, .rs-cert-text > .rs-cert-name, .rs-cert-text > .rs-cert-route { margin-top: 0 !important; }
+        .rs-cert-text > .rs-cert-title { font-size: calc(var(--u) * 2.2) !important; }
+        .rs-cert-text > .rs-cert-name { font-size: calc(var(--u) * 5) !important; }
+        .rs-cert-text > .rs-cert-route { font-size: calc(var(--u) * 2.6) !important; }
+        .rs-cert-text > .rs-cert-date, .rs-cert-text > blockquote { font-size: calc(var(--u) * 1.65) !important; }
+        .rs-cert-text > blockquote { border-left-width: calc(var(--u) * .35) !important; padding-left: calc(var(--u) * 1.3) !important; }
+        .rs-cert-text > dl { margin-top: calc(var(--u) * 1.7) !important; padding-top: calc(var(--u) * 1) !important; gap: calc(var(--u) * .8) calc(var(--u) * 2.8) !important; }
+        .rs-cert-text > dl dt { font-size: calc(var(--u) * 1.25) !important; }
+        .rs-cert-text > dl dd { font-size: calc(var(--u) * 2.7) !important; }
         /* Long name, route or quote: smaller type so the three still fit above the footer. */
-        .rs-cert.is-tight .rs-cert-name { font-size: 27pt; }
-        .rs-cert.is-tight .rs-cert-route { font-size: 16pt; }
-        .rs-cert.is-tight blockquote { font-size: 10.5pt; }
-        .rs-cert.is-tight .rs-cert-text > dl dd { font-size: 17pt; }
-        .rs-cert.is-tight .rs-cert-body { margin-top: 3mm !important; }
-        .rs-cert-foot { margin-top: 4mm !important; padding-top: 3mm !important; font-size: 9pt; }
+        .rs-cert.is-tight .rs-cert-text > .rs-cert-name { font-size: calc(var(--u) * 3.4) !important; }
+        .rs-cert.is-tight .rs-cert-text > .rs-cert-route { font-size: calc(var(--u) * 2) !important; }
+        .rs-cert.is-tight .rs-cert-text > blockquote { font-size: calc(var(--u) * 1.3) !important; }
+        .rs-cert.is-tight .rs-cert-text > dl dd { font-size: calc(var(--u) * 2.1) !important; }
+        .rs-cert.is-tight .rs-cert-text > * { margin-top: calc(var(--u) * .7) !important; }
+        .rs-cert.is-tight .rs-cert-text > :first-child, .rs-cert.is-tight .rs-cert-text > .rs-cert-name, .rs-cert.is-tight .rs-cert-text > .rs-cert-route { margin-top: 0 !important; }
+        .rs-cert-foot { margin-top: calc(var(--u) * 1.3) !important; padding-top: calc(var(--u) * .9) !important; font-size: calc(var(--u) * 1.1) !important; line-height: 1.4 !important; }
+        .rs-cert-foot > p { margin-top: calc(var(--u) * .3) !important; }
     }
 </style>
 <div class="rs-app">
@@ -79,19 +106,19 @@
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <p class="flex items-center gap-3">
                     <img src="{{ asset('images/icons/icon-192.png') }}" alt="" width="44" height="44" class="w-11 h-11 rounded-lg">
-                    <span class="rs-display text-3xl text-[#053b30] leading-none">RuteStrip</span>
+                    <span class="rs-cert-brand rs-display text-3xl text-[#053b30] leading-none">RuteStrip</span>
                 </p>
-                <p class="text-sm text-right"><span class="block text-[#4b5d55]">{{ __('Kode sertifikat') }}</span><span class="rs-num font-bold text-[#053b30]">{{ $certificate->code }}</span></p>
+                <p class="rs-cert-code text-sm text-right"><span class="block text-[#4b5d55]">{{ __('Kode sertifikat') }}</span><span class="rs-num font-bold text-[#053b30]">{{ $certificate->code }}</span></p>
             </header>
 
             <div class="rs-cert-body {{ $certificate->photo_public ? 'has-photo' : '' }} mt-8 sm:mt-10 grid grid-cols-1 {{ $certificate->photo_public ? 'md:grid-cols-12' : '' }} gap-8 items-center">
                 <div class="rs-cert-text {{ $certificate->photo_public ? 'md:col-span-7' : '' }} min-w-0">
-                    <p id="cert-title" class="rs-display uppercase tracking-wide text-xl sm:text-2xl text-[#047857] leading-none">{{ __('Sertifikat pendakian') }}</p>
+                    <p id="cert-title" class="rs-cert-title rs-display uppercase tracking-wide text-xl sm:text-2xl text-[#047857] leading-none">{{ __('Sertifikat pendakian') }}</p>
                     <p class="mt-6 text-[#4b5d55]">{{ __('Diberikan kepada') }}</p>
                     <p class="rs-display uppercase rs-cert-name text-[#053b30] [overflow-wrap:anywhere]">{{ $certificate->hiker_name }}</p>
                     <p class="mt-5 text-[#4b5d55]">{{ __('yang telah mendaki') }}</p>
                     <p class="rs-display uppercase rs-cert-route text-[#14261f] [overflow-wrap:anywhere]">{{ $certificate->route_name }}</p>
-                    <p class="mt-3 text-lg">{{ __('pada :date', ['date' => $certificate->hiked_on->translatedFormat('j F Y')]) }}@if($certificate->team_name), {{ __('bersama :team', ['team' => $certificate->team_name]) }}@endif</p>
+                    <p class="rs-cert-date mt-3 text-lg">{{ __('pada :date', ['date' => $certificate->hiked_on->translatedFormat('j F Y')]) }}@if($certificate->team_name), {{ __('bersama :team', ['team' => $certificate->team_name]) }}@endif</p>
 
                     @if($certificate->quote)
                     <blockquote class="mt-5 border-l-4 border-[#047857] pl-4 text-lg italic leading-snug text-[#14261f] [overflow-wrap:anywhere]">&ldquo;{{ $certificate->quote }}&rdquo;</blockquote>
@@ -114,7 +141,7 @@
 
                 @if($certificate->photo_public)
                 <figure class="md:col-span-5 min-w-0">
-                    <img src="{{ $certificate->photoUrl() }}" alt="{{ __('Foto :name saat pendakian', ['name' => $certificate->hiker_name]) }}" class="w-full max-h-[26rem] object-cover rounded-lg border-4 border-white shadow">
+                    <img src="{{ $certificate->photoUrl() }}" alt="{{ __('Foto :name saat pendakian', ['name' => $certificate->hiker_name]) }}" class="block mx-auto w-auto h-auto max-w-full max-h-[26rem] rounded-lg border-4 border-white shadow">
                 </figure>
                 @endif
             </div>
@@ -126,13 +153,14 @@
         </article>
 
         <div class="mt-6 flex flex-wrap gap-3 print:hidden">
-            <button type="button" class="rs-btn w-full sm:w-auto" onclick="window.print()">{{ __('Cetak atau simpan PDF') }}</button>
+            <button type="button" class="rs-btn w-full sm:w-auto" onclick="window.print()" aria-describedby="cert-print-hint">{{ __('Cetak atau simpan PDF') }}</button>
             <button type="button" class="rs-btn-ghost w-full sm:w-auto" data-copy="{{ $url }}" data-copied="{{ __('Tautan disalin') }}">{{ __('Salin tautan') }}</button>
             @if($certificate->hiking_route_id && $route)
             <a href="{{ route('routes.show', $route) }}" class="rs-btn-ghost w-full sm:w-auto">{{ __('Lihat jalurnya') }}</a>
             @endif
         </div>
-        <p class="mt-4 text-sm text-rs-muted print:hidden">{{ __('Sertifikat asli selalu bisa dibuka di alamat di atas. Kalau halamannya tidak ada, sertifikat itu tidak diterbitkan RuteStrip atau sudah dihapus pemiliknya.') }}</p>
+        <p id="cert-print-hint" class="mt-4 text-sm text-rs-muted print:hidden">{{ __('Sertifikat menyesuaikan ukuran kertas yang kamu pilih (A3, A4, A5, Letter). Pilih arah mendatar (landscape) supaya memenuhi kertas.') }}</p>
+        <p class="mt-2 text-sm text-rs-muted print:hidden">{{ __('Sertifikat asli selalu bisa dibuka di alamat di atas. Kalau halamannya tidak ada, sertifikat itu tidak diterbitkan RuteStrip atau sudah dihapus pemiliknya.') }}</p>
         @if($badges)
         <section class="mt-10 print:hidden" aria-labelledby="cert-badges-title">
             <h2 id="cert-badges-title" class="rs-display uppercase text-2xl text-rs-z9 leading-none">{{ __('Badge pendaki ini') }}</h2>
