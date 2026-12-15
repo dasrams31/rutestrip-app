@@ -25,7 +25,9 @@ $certificateHost = config('services.certificate.host');
         Route::get('/', 'index')->name('index');
         Route::get('/ajukan', 'create')->name('create');
         Route::get('/cek', 'check')->middleware('throttle:30,1,certificate-check')->name('check');
+        Route::get('/terbaru', 'latest')->middleware('throttle:60,1,certificate-latest')->name('latest');
         Route::get('/c/{certificate}', 'show')->name('show');
+        Route::get('/c/{certificate}/unduh', 'download')->middleware('throttle:20,1,certificate-download')->name('download');
         Route::middleware('auth')->group(function () {
             Route::post('/ajukan', 'store')->middleware('throttle:5,1,certificate')->name('store');
             Route::delete('/c/{certificate}', 'destroy')->name('destroy');

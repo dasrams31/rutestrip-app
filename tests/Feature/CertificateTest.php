@@ -302,4 +302,113 @@ class CertificateTest extends TestCase
         $none = $service->exif(UploadedFile::fake()->image('tanpa-exif.jpg')->getRealPath());
         $this->assertSame(['lat' => null, 'lng' => null, 'taken_at' => null], $none);
     }
+
+    /** An issued certificate straight in the table, with a real photo file on the disk. */
+    private function issued(array $override = [], int $photoW = 800, int $photoH = 600): Certificate
+    {
+        static $n = 0;
+        $n++;
+        $path = 'certificates/uji-' . $n . '.jpg';
+        Storage::disk('public')->put($path, UploadedFile::fake()->image('puncak.jpg', $photoW, $photoH)->getContent());
+        $route = HikingRoute::first() ?? $this->route();
+
+        return Certificate::create($override + [
+            'code'            => 'RS-UJI' . str_pad((string) $n, 5, '2', STR_PAD_LEFT),
+            'user_id'         => User::factory()->create(['role' => 'user'])->id,
+            'hiking_route_id' => $route->id,
+            'route_name'      => $route->name,
+            'hiker_name'      => 'Peserta Contoh ' . $n,
+            'hiked_on'        => now()->subDays(3)->toDateString(),
+            'photo_path'      => $path,
+            'photo_public'    => true,
+            'status'          => Certificate::APPROVED,
+            'reviewed_at'     => now()->subMinutes(100 - $n),
+        ]);
+    }
+
+    public function test_an_issued_certificate_downloads_as_an_image_and_as_a_pdf(): void
+    {
+        $certificate = $this->issued(['quote' => 'Kabutnya turun pas sampai puncak.'], 600, 900);
+        $url = '/sertifikat/c/' . $certificate->code;
+
+        $this->get($url)->assertOk()->assertSee($url . '/unduh"', false)->assertSee('unduh?format=pdf', false);
+
+        $png = $this->get($url . '/unduh')->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Disposition', 'attachment; filename="sertifikat-rutestrip-' . $certificate->code . '.png"');
+        $size = getimagesizefromstring($png->getContent());
+        $this->assertSame(IMAGETYPE_PNG, $size[2]);
+        $this->assertSame(2400, $size[0]);
+        $this->assertEqualsWithDelta(1.55, $size[0] / $size[1], 0.01);
+
+        $pdf = $this->get($url . '/unduh?format=pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename="sertifikat-rutestrip-' . $certificate->code . '.pdf"')->getContent();
+        $this->assertStringStartsWith('%PDF-1.4', $pdf);
+        $this->assertStringEndsWith("%%EOF\n", $pdf);
+        $this->assertSame(1, substr_count($pdf, '/Type /Page '));
+        // The cross-reference table points at the real start of each object.
+        preg_match('/startxref\n(\d+)\n/', $pdf, $m);
+        $this->assertSame('xref', substr($pdf, (int) $m[1], 4));
+        preg_match_all('/^(\d{10}) 00000 n $/m', $pdf, $offsets);
+        $this->assertCount(6, $offsets[1]);
+        foreach ($offsets[1] as $i => $offset) {
+            $this->assertStringStartsWith(($i + 1) . ' 0 obj', substr($pdf, (int) $offset, 12));
+        }
+
+        // A hidden photo and a missing photo file still give a whole certificate.
+        $certificate->update(['photo_public' => false]);
+        $this->get($url . '/unduh')->assertOk();
+        $certificate->update(['photo_public' => true]);
+        Storage::disk('public')->delete($certificate->photo_path);
+        $this->get($url . '/unduh')->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_only_issued_certificates_can_be_downloaded(): void
+    {
+        $pending = $this->issued(['status' => Certificate::PENDING, 'reviewed_at' => null]);
+        $rejected = $this->issued(['status' => Certificate::REJECTED, 'review_note' => 'Foto tidak jelas.']);
+
+        $this->get('/sertifikat/c/' . $pending->code . '/unduh')->assertNotFound();
+        $this->actingAs($pending->user)->get('/sertifikat/c/' . $pending->code . '/unduh?format=pdf')->assertNotFound();
+        $this->get('/sertifikat/c/' . $rejected->code . '/unduh')->assertNotFound();
+        $this->get('/sertifikat/c/RS-TIDAKADA/unduh')->assertNotFound();
+    }
+
+    public function test_the_landing_page_shows_the_newest_issued_certificates_once_there_are_three(): void
+    {
+        $first = $this->issued();
+        $second = $this->issued();
+
+        // Two are not enough: the section stays hidden.
+        $hiddenWall = '/data-cert-wall[^>]*data-min="3"\s+hidden\s*>/';
+        $this->assertMatchesRegularExpression($hiddenWall, $this->get('/sertifikat')->assertOk()->getContent());
+        $this->get('/sertifikat/terbaru')->assertOk()->assertJsonCount(2, 'certificates');
+
+        $private = $this->issued(['photo_public' => false]);
+        $pending = $this->issued(['status' => Certificate::PENDING, 'reviewed_at' => null]);
+        $rejected = $this->issued(['status' => Certificate::REJECTED]);
+        $this->get('/sertifikat/terbaru')->assertJsonCount(2, 'certificates');
+
+        $third = $this->issued(['quote' => 'Jalurnya licin, tapi sampai.']);
+        $page = $this->get('/sertifikat')->assertOk()->assertSee('Sertifikat yang baru terbit');
+        $this->assertDoesNotMatchRegularExpression($hiddenWall, $page->getContent());
+        foreach ([$first, $second, $third] as $shown) {
+            $page->assertSee($shown->code);
+        }
+        foreach ([$private, $pending, $rejected] as $hidden) {
+            $page->assertDontSee($hidden->code);
+        }
+
+        // Newest first, and only what the public certificate page shows anyway.
+        $feed = $this->get('/sertifikat/terbaru')->assertOk()->assertJsonCount(3, 'certificates');
+        $this->assertSame([$third->code, $second->code, $first->code], array_column($feed->json('certificates'), 'code'));
+        $this->assertSame(['code', 'url', 'name', 'route', 'date', 'quote', 'photo'], array_keys($feed->json('certificates.0')));
+        $this->assertSame('Jalurnya licin, tapi sampai.', $feed->json('certificates.0.quote'));
+        $this->assertSame(route('certificates.show', $third), $feed->json('certificates.0.url'));
+
+        // Never more than the wall holds.
+        foreach (range(1, 8) as $i) {
+            $this->issued();
+        }
+        $this->get('/sertifikat/terbaru')->assertJsonCount(8, 'certificates');
+    }
 }

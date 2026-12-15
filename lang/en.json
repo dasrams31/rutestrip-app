@@ -2452,5 +2452,14 @@
     "Kami belum bisa memastikan jalurmu masuk. Lihat daftar jalur dulu sebelum mengunggah ulang, supaya tidak dobel.": "We could not confirm that your trail arrived. Check the trail list before uploading again, so it is not added twice.",
     "Sesi kamu sudah habis. Muat ulang halaman ini, lalu unggah lagi.": "Your session has expired. Reload this page, then upload again.",
     "Unggahan gagal. Coba lagi sebentar lagi.": "The upload failed. Try again in a moment.",
-    "Sertifikat menyesuaikan ukuran kertas yang kamu pilih (A3, A4, A5, Letter). Pilih arah mendatar (landscape) supaya memenuhi kertas.": "The certificate adjusts to the paper size you pick (A3, A4, A5, Letter). Choose landscape so it fills the sheet."
+    "Unduhan berisi satu lembar sertifikat utuh. Kalau mencetak langsung, sertifikat menyesuaikan ukuran kertas yang kamu pilih (A3, A4, A5, Letter); pilih arah mendatar (landscape) supaya memenuhi kertas.": "The download is the whole certificate on one sheet. When you print directly, the certificate adjusts to the paper size you pick (A3, A4, A5, Letter); choose landscape so it fills the sheet.",
+    "Unduh gambar (PNG)": "Download image (PNG)",
+    "Unduh PDF": "Download PDF",
+    "Cetak": "Print",
+    "Bisa diunduh dan dicetak": "Download and print",
+    "Sertifikat yang sudah terbit bisa diunduh sebagai gambar atau PDF, dan dicetak di kertas ukuran apa pun.": "An issued certificate can be downloaded as an image or a PDF, and printed on paper of any size.",
+    "Sertifikat yang baru terbit": "Newly issued certificates",
+    "Dari pendaki yang memilih menampilkan fotonya. Ketuk bingkainya untuk membuka sertifikat aslinya.": "From hikers who chose to show their photo. Tap a frame to open the real certificate.",
+    "Hentikan gerakan": "Stop the motion",
+    "Jalankan lagi": "Start again"
 }

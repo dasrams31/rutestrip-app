@@ -17,12 +17,60 @@ use Illuminate\Validation\ValidationException;
  */
 class CertificateController extends Controller
 {
+    /** How many of the newest certificates the landing page shows; it needs WALL_MIN to show any. */
+    public const WALL_SIZE = 8;
+    public const WALL_MIN = 3;
+
     public function index()
     {
         $user = Auth::user();
 
         return view('certificates.landing', [
             'mineCount' => $user ? Certificate::where('user_id', $user->id)->count() : 0,
+            'latest'    => $this->latestIssued(),
+        ]);
+    }
+
+    /** GET /terbaru: what the moving wall on the landing page shows; it asks again every minute. */
+    public function latest()
+    {
+        return response()->json(['certificates' => $this->latestIssued()])->header('Cache-Control', 'public, max-age=30');
+    }
+
+    /**
+     * The newest issued certificates whose hiker chose to show the photo. Only what
+     * the public certificate page already shows.
+     */
+    private function latestIssued(): array
+    {
+        return Certificate::where('status', Certificate::APPROVED)
+            ->where('photo_public', true)
+            ->orderByDesc('reviewed_at')->orderByDesc('id')
+            ->take(self::WALL_SIZE)->get()
+            ->map(fn (Certificate $c) => [
+                'code'  => $c->code,
+                'url'   => route('certificates.show', $c),
+                'name'  => $c->hiker_name,
+                'route' => $c->route_name,
+                'date'  => $c->hiked_on->translatedFormat('j F Y'),
+                'quote' => $c->quote,
+                'photo' => $c->photoUrl(),
+            ])->all();
+    }
+
+    /** GET /c/{code}/unduh?format=png|pdf: the issued certificate as a file. */
+    public function download(Request $request, Certificate $certificate, \App\Services\CertificateImage $image)
+    {
+        abort_unless($certificate->isApproved(), 404);
+
+        $pdf = $request->query('format') === 'pdf';
+        $name = 'sertifikat-rutestrip-' . $certificate->code . ($pdf ? '.pdf' : '.png');
+
+        return response($pdf ? $image->pdf($certificate) : $image->png($certificate), 200, [
+            'Content-Type'        => $pdf ? 'application/pdf' : 'image/png',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+            'Cache-Control'       => 'private, no-store',
+            'X-Robots-Tag'        => 'noindex',
         ]);
     }
 

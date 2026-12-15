@@ -153,13 +153,15 @@
         </article>
 
         <div class="mt-6 flex flex-wrap gap-3 print:hidden">
-            <button type="button" class="rs-btn w-full sm:w-auto" onclick="window.print()" aria-describedby="cert-print-hint">{{ __('Cetak atau simpan PDF') }}</button>
+            <a href="{{ route('certificates.download', $certificate) }}" class="rs-btn w-full sm:w-auto" download><x-icon name="download" class="w-5 h-5" />{{ __('Unduh gambar (PNG)') }}</a>
+            <a href="{{ route('certificates.download', ['certificate' => $certificate, 'format' => 'pdf']) }}" class="rs-btn-ghost w-full sm:w-auto" download><x-icon name="download" class="w-5 h-5" />{{ __('Unduh PDF') }}</a>
+            <button type="button" class="rs-btn-ghost w-full sm:w-auto" onclick="window.print()" aria-describedby="cert-print-hint">{{ __('Cetak') }}</button>
             <button type="button" class="rs-btn-ghost w-full sm:w-auto" data-copy="{{ $url }}" data-copied="{{ __('Tautan disalin') }}">{{ __('Salin tautan') }}</button>
             @if($certificate->hiking_route_id && $route)
             <a href="{{ route('routes.show', $route) }}" class="rs-btn-ghost w-full sm:w-auto">{{ __('Lihat jalurnya') }}</a>
             @endif
         </div>
-        <p id="cert-print-hint" class="mt-4 text-sm text-rs-muted print:hidden">{{ __('Sertifikat menyesuaikan ukuran kertas yang kamu pilih (A3, A4, A5, Letter). Pilih arah mendatar (landscape) supaya memenuhi kertas.') }}</p>
+        <p id="cert-print-hint" class="mt-4 text-sm text-rs-muted print:hidden">{{ __('Unduhan berisi satu lembar sertifikat utuh. Kalau mencetak langsung, sertifikat menyesuaikan ukuran kertas yang kamu pilih (A3, A4, A5, Letter); pilih arah mendatar (landscape) supaya memenuhi kertas.') }}</p>
         <p class="mt-2 text-sm text-rs-muted print:hidden">{{ __('Sertifikat asli selalu bisa dibuka di alamat di atas. Kalau halamannya tidak ada, sertifikat itu tidak diterbitkan RuteStrip atau sudah dihapus pemiliknya.') }}</p>
         @if($badges)
         <section class="mt-10 print:hidden" aria-labelledby="cert-badges-title">
