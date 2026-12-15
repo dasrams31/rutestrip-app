@@ -615,7 +615,7 @@
                 <dl class="mt-6 grid sm:grid-cols-2 gap-x-8 gap-y-4 max-w-xl">
                     @foreach([
                         [__('Foto sebagai bukti'), __('Foto harus memperlihatkan dirimu di gunung itu. Foto pemandangan saja tidak cukup.')],
-                        [__('Bisa dicetak'), __('Sertifikat yang sudah terbit bisa dicetak atau disimpan sebagai PDF ukuran A4.')],
+                        [__('Bisa diunduh dan dicetak'), __('Sertifikat yang sudah terbit bisa diunduh sebagai gambar atau PDF, dan dicetak di kertas ukuran apa pun.')],
                     ] as [$term, $desc])
                     <div class="border-t border-white/20 pt-3">
                         <dt class="font-semibold">{{ $term }}</dt>
@@ -630,6 +630,8 @@
             </div>
         </div>
     </section>
+
+    @include('certificates._wall')
 
     {{-- ================= UPLOAD GPX ================= --}}
     <section class="relative overflow-hidden" aria-labelledby="upload-title">

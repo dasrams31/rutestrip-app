@@ -27,21 +27,22 @@ class CertificateController extends Controller
 
         return view('certificates.landing', [
             'mineCount' => $user ? Certificate::where('user_id', $user->id)->count() : 0,
-            'latest'    => $this->latestIssued(),
         ]);
     }
 
-    /** GET /terbaru: what the moving wall on the landing page shows; it asks again every minute. */
+    /** GET /terbaru: what the moving wall (certificates._wall) shows; it asks again every minute. */
     public function latest()
     {
-        return response()->json(['certificates' => $this->latestIssued()])->header('Cache-Control', 'public, max-age=30');
+        return response()->json(['certificates' => self::latestIssued()])
+            ->header('Cache-Control', 'public, max-age=30')
+            ->header('Access-Control-Allow-Origin', '*'); // public list; the home page on the main host reads it too
     }
 
     /**
      * The newest issued certificates whose hiker chose to show the photo. Only what
      * the public certificate page already shows.
      */
-    private function latestIssued(): array
+    public static function latestIssued(): array
     {
         return Certificate::where('status', Certificate::APPROVED)
             ->where('photo_public', true)

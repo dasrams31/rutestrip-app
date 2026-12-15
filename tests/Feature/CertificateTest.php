@@ -405,6 +405,10 @@ class CertificateTest extends TestCase
         $this->assertSame('Jalurnya licin, tapi sampai.', $feed->json('certificates.0.quote'));
         $this->assertSame(route('certificates.show', $third), $feed->json('certificates.0.url'));
 
+        // The home page shows the same frames under its certificate section, and may read the list from the other host.
+        $this->get('/')->assertOk()->assertSee('data-cert-wall', false)->assertSee($third->code)->assertDontSee($private->code);
+        $feed->assertHeader('Access-Control-Allow-Origin', '*');
+
         // Never more than the wall holds.
         foreach (range(1, 8) as $i) {
             $this->issued();
