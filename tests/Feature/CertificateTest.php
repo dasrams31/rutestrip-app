@@ -389,7 +389,7 @@ class CertificateTest extends TestCase
         $this->get('/sertifikat/terbaru')->assertJsonCount(2, 'certificates');
 
         $third = $this->issued(['quote' => 'Jalurnya licin, tapi sampai.']);
-        $page = $this->get('/sertifikat')->assertOk()->assertSee('Sertifikat yang baru terbit');
+        $page = $this->get('/sertifikat')->assertOk()->assertSee('Bagikan kenanganmu di RuteStrip');
         $this->assertDoesNotMatchRegularExpression($hiddenWall, $page->getContent());
         foreach ([$first, $second, $third] as $shown) {
             $page->assertSee($shown->code);

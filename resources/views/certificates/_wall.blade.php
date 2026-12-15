@@ -10,8 +10,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div class="min-w-0">
-                <h2 id="cert-wall-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9">{{ __('Sertifikat yang baru terbit') }}</h2>
-                <p class="mt-3 max-w-2xl text-rs-ink leading-relaxed">{{ __('Dari pendaki yang memilih menampilkan fotonya. Ketuk bingkainya untuk membuka sertifikat aslinya.') }}</p>
+                <h2 id="cert-wall-title" class="rs-display uppercase text-[clamp(2rem,6vw,3.25rem)] leading-[0.95] text-rs-z9">{{ __('Bagikan kenanganmu di RuteStrip') }}</h2>
+                <p class="mt-3 max-w-2xl text-rs-ink leading-relaxed">{{ __('Ini sertifikat yang baru terbit, dari pendaki yang memilih menampilkan fotonya. Ketuk bingkainya untuk membuka sertifikat aslinya.') }} <a href="{{ route('certificates.create') }}" class="font-semibold text-rs-z9 underline underline-offset-4">{{ __('Ajukan sertifikatmu') }}</a></p>
             </div>
             <button type="button" class="rs-wall-toggle shrink-0" data-wall-toggle aria-pressed="false" data-pause="{{ __('Hentikan gerakan') }}" data-play="{{ __('Jalankan lagi') }}">{{ __('Hentikan gerakan') }}</button>
         </div>
