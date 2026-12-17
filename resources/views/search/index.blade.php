@@ -458,6 +458,9 @@
         </div>
     </section>
 
+    {{-- One ad, between the explanation and the dark chat section; takes no room while empty. --}}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">@include('partials.ad')</div>
+
     {{-- ================= AI CHAT + ON-SITE ASSISTANT ================= --}}
     <section class="rs-on-dark relative overflow-hidden bg-rs-z9 text-white" aria-labelledby="chat-title">
         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 900" preserveAspectRatio="xMinYMax slice" data-reveal="view" aria-hidden="true" focusable="false">

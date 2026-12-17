@@ -156,6 +156,9 @@
         <div class="mt-8">
             {{ $routes->links() }}
         </div>
+
+        {{-- One ad under the list and its page links. --}}
+        @include('partials.ad')
         @endif
     </div>
 </div>

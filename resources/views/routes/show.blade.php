@@ -599,6 +599,9 @@
                     @endauth
                 </div>
             </section>
+
+            {{-- One ad at the end of the main column, after the reviews. --}}
+            @include('partials.ad')
         </div>
 
         {{-- ================= SIDE COLUMN ================= --}}
