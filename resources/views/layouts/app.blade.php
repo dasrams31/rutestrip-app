@@ -620,6 +620,7 @@
         </section>
     </div>
 
+    @include('partials.community-popup')
     @include('components.floating-assistants')
     @stack('scripts')
     <script>
