@@ -72,6 +72,9 @@ if ($hubHost) {
 // Home - search page (served directly so the homepage itself is indexable)
 Route::get('/', [SearchController::class, 'index'])->name('home');
 
+// Community microsite: social accounts and groups on one shareable page.
+Route::view('/gabung', 'gabung')->name('gabung');
+
 // Android app (APK from storage/app/downloads, see AppDownloadController).
 // The throttle prefix keeps this counter apart from other "throttle:20,1" routes.
 Route::middleware('throttle:20,1,app-download')->group(function () {
