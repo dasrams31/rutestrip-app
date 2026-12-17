@@ -194,6 +194,9 @@
     {{-- Tailwind v3 build of the classes in the views (tailwind.config.js -> public/css/site.css).
          Linked last, where the Play CDN used to inject its styles, so utilities still win over the page styles above. --}}
     <link rel="stylesheet" href="/css/site.css?v={{ filemtime(public_path('css/site.css')) }}">
+    {{-- Google AdSense: site ownership check and, once approved, the ad loader. The one script that
+         is not served from this site; a blocked request only means no ads, the page does not depend on it. --}}
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2702137919168055" crossorigin="anonymous"></script>
 </head>
 <body class="has-tabbar safe-x min-h-screen bg-rs-paper text-rs-ink">
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-rs-z9">{{ __('Langsung ke isi halaman') }}</a>
