@@ -26,7 +26,25 @@ class SearchController extends Controller
         // v2: featured routes skip tracks that draw as a straight line or an up-and-back line.
         $landing = Cache::remember('landing:v2', 600, fn() => $this->landingData());
 
-        return view('search.index', $landing);
+        return view('search.index', $landing + ['live' => self::liveCounts()]);
+    }
+
+    /** GET /angka-terkini: the two counts the home page keeps current (see liveCounts). */
+    public function live()
+    {
+        return response()->json(self::liveCounts())->header('Cache-Control', 'public, max-age=30');
+    }
+
+    /**
+     * Counted on every request, not taken from the ten-minute landing cache: registered
+     * accounts and issued hike certificates.
+     */
+    public static function liveCounts(): array
+    {
+        return [
+            'users'        => \App\Models\User::count(),
+            'certificates' => \App\Models\Certificate::where('status', \App\Models\Certificate::APPROVED)->count(),
+        ];
     }
 
     /**
