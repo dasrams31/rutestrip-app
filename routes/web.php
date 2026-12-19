@@ -71,6 +71,8 @@ if ($hubHost) {
 
 // Home - search page (served directly so the homepage itself is indexable)
 Route::get('/', [SearchController::class, 'index'])->name('home');
+// Member and certificate counts for the home page, asked again every minute while it is open.
+Route::get('/angka-terkini', [SearchController::class, 'live'])->middleware('throttle:60,1,home-live')->name('home.live');
 
 // Community microsite: social accounts and groups on one shareable page.
 Route::view('/gabung', 'gabung')->name('gabung');

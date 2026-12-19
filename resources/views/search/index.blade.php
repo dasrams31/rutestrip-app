@@ -274,6 +274,43 @@
                 @endforeach
             </dl>
             @endif
+
+            {{-- Counted on each page load and asked again every minute (SearchController::liveCounts),
+                 so a new member or a newly issued certificate shows without a reload. --}}
+            @php
+                $live = is_array($live ?? null) ? $live : [];
+            @endphp
+            <dl class="grid grid-cols-2 border-t border-white/25" data-live-counts data-feed="{{ route('home.live') }}" data-locale="{{ app()->getLocale() === 'en' ? 'en-US' : 'id-ID' }}" aria-label="{{ __('Anggota dan sertifikat RuteStrip saat ini') }}">
+                @foreach([
+                    ['users', __('akun terdaftar')],
+                    ['certificates', __('sertifikat pendakian terbit')],
+                ] as [$key, $label])
+                <div class="flex flex-col-reverse justify-end py-4 md:py-5 pr-3 {{ $loop->first ? '' : 'pl-4 md:pl-5 border-l border-white/15' }}">
+                    <dt class="text-sm text-[#d1fae5] leading-snug">{{ $label }}</dt>
+                    <dd class="rs-display rs-num text-4xl sm:text-5xl leading-none" data-live="{{ $key }}">{{ $num((int) ($live[$key] ?? 0)) }}</dd>
+                </div>
+                @endforeach
+            </dl>
+            <script>
+            (function () {
+                var box = document.querySelector('[data-live-counts]');
+                if (!box || !window.fetch) return;
+                var format = new Intl.NumberFormat(box.dataset.locale);
+                setInterval(function () {
+                    if (document.hidden) return;
+                    fetch(box.dataset.feed, { headers: { Accept: 'application/json' } })
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (data) {
+                            if (!data) return;
+                            box.querySelectorAll('[data-live]').forEach(function (el) {
+                                var value = data[el.dataset.live];
+                                if (typeof value === 'number') el.textContent = format.format(value);
+                            });
+                        })
+                        .catch(function () {});
+                }, 60000);
+            })();
+            </script>
         </div>
     </section>
 

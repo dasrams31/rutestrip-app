@@ -687,6 +687,8 @@
 </div>
 
 @push('scripts')
+{{-- Makes the recorded 3D terrain video a plain MP4 that phone galleries read whole. --}}
+<script defer src="/js/mp4-defrag.js?v={{ filemtime(public_path('js/mp4-defrag.js')) }}"></script>
 <script>
 // Like / unlike without reloading; the form still works without JavaScript.
 window.likeWidget = function (url, liked, count) {
@@ -1092,15 +1094,26 @@ document.addEventListener('DOMContentLoaded', function () {
             recorder.onstop = function () {
                 if (!chunks.length) { note(txt.recFailed); return; }
                 var mp4 = videoType.indexOf('mp4') > -1;
-                var url = URL.createObjectURL(new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' }));
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = videoName + (mp4 ? '.mp4' : '.webm');
-                dlg.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-                note(mp4 ? txt.recSaved : txt.recSavedWebm);
+                var blob = new Blob(chunks, { type: mp4 ? 'video/mp4' : 'video/webm' });
+                var save = function (file) {
+                    var url = URL.createObjectURL(file);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = videoName + (mp4 ? '.mp4' : '.webm');
+                    dlg.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+                    note(mp4 ? txt.recSaved : txt.recSavedWebm);
+                };
+                // The recorder writes the MP4 in pieces under a header that says it lasts no time, and
+                // phone galleries then show a clip of a few seconds. Rewrite it as one plain MP4 first
+                // (public/js/mp4-defrag.js); if that cannot be done, the file is saved as recorded.
+                if (!mp4 || !window.rsDefragMp4) { save(blob); return; }
+                blob.arrayBuffer().then(function (buffer) {
+                    var whole = window.rsDefragMp4(new Uint8Array(buffer));
+                    save(whole ? new Blob([whole], { type: 'video/mp4' }) : blob);
+                }).catch(function () { save(blob); });
             };
             rec = recorder;
             map.on('render', paint);
