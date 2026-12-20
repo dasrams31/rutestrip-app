@@ -11,6 +11,18 @@
   },
   {
    "n": 2,
+   "title": "LOA DAN PAPER YANG TERBIT",
+   "text": [
+    "Bukti publikasi",
+    "Publikasi",
+    "Letter of Acceptance (LoA), 11 April 2026",
+    "Halaman artikel di situs jurnal, diambil 20 Desember 2026",
+    "Tautan paper sistemasi.ftik.unisi.ac.id/index.php/stmsi/article/view/6087 DOI  doi.org/10.32520/stmsi.v15i4.6087 SISTEMASI: Jurnal Sistem Informasi, Vol. 15 No. 4 (2026), hlm. 1241-1256. Diterima 8 April 2026.",
+    "Halaman pertama paper"
+   ]
+  },
+  {
+   "n": 3,
    "title": "SATU GUNUNG, BANYAK JALUR",
    "text": [
     "Latar belakang",
@@ -27,7 +39,7 @@
    ]
   },
   {
-   "n": 3,
+   "n": 4,
    "title": "CELAH YANG DIISI",
    "text": [
     "Celah penelitian dan tujuan",
@@ -39,7 +51,7 @@
    ]
   },
   {
-   "n": 4,
+   "n": 5,
    "title": "39 JALUR DI PULAU JAWA",
    "text": [
     "Data penelitian",
@@ -57,7 +69,7 @@
    ]
   },
   {
-   "n": 5,
+   "n": 6,
    "title": "DUA JALUR KERJA SISTEM",
    "text": [
     "Metode",
@@ -79,7 +91,7 @@
    ]
   },
   {
-   "n": 6,
+   "n": 7,
    "title": "SBERT DAN COSINE SIMILARITY",
    "text": [
     "Ekstraksi fitur dan kemiripan",
@@ -97,7 +109,7 @@
    ]
   },
   {
-   "n": 7,
+   "n": 8,
    "title": "EMPAT SKENARIO QUERY",
    "text": [
     "Pengujian",
@@ -118,7 +130,7 @@
    ]
   },
   {
-   "n": 8,
+   "n": 9,
    "title": "SBERT 140% DI ATAS TF-IDF",
    "text": [
     "Evaluasi",
@@ -130,7 +142,7 @@
    ]
   },
   {
-   "n": 9,
+   "n": 10,
    "title": "SKENARIO 3: ANGKA TIDAK TERBACA",
    "text": [
     "Keterbatasan",
@@ -145,7 +157,7 @@
    ]
   },
   {
-   "n": 10,
+   "n": 11,
    "title": "KATA KRITERIA DIURUTKAN DENGAN ANGKA GPX",
    "text": [
     "Menjawab skenario 3",
@@ -154,7 +166,7 @@
    ]
   },
   {
-   "n": 11,
+   "n": 12,
    "title": "HASIL UJI ULANG PADA 143 JALUR",
    "text": [
     "Evaluasi ulang",
@@ -168,7 +180,7 @@
    ]
   },
   {
-   "n": 12,
+   "n": 13,
    "title": "RUTESTRIP MOBILE",
    "text": [
     "Pengembangan lanjutan, di luar cakupan paper",
@@ -192,7 +204,7 @@
    ]
   },
   {
-   "n": 13,
+   "n": 14,
    "title": "KESIMPULAN DAN SARAN",
    "text": [
     "Kesimpulan",
@@ -209,7 +221,7 @@
    ]
   },
   {
-   "n": 14,
+   "n": 15,
    "title": "TERIMA KASIH",
    "text": [
     "Saya siap menjawab pertanyaan Bapak dan Ibu penguji.",
@@ -217,7 +229,7 @@
    ]
   },
   {
-   "n": 15,
+   "n": 16,
    "title": "Cadangan: ANGKA GPX MENJADI KALIMAT",
    "text": [
     "Fusi data",
@@ -235,7 +247,7 @@
    ]
   },
   {
-   "n": 16,
+   "n": 17,
    "title": "Cadangan: PREPROCESSING: STOPWORD SELEKTIF, TANPA STEMMING",
    "text": [
     "Preprocessing",
@@ -257,7 +269,7 @@
    ]
   },
   {
-   "n": 17,
+   "n": 18,
    "title": "Cadangan: APLIKASI WEB DI PAPER",
    "text": [
     "Implementasi",
@@ -272,7 +284,7 @@
    ]
   },
   {
-   "n": 18,
+   "n": 19,
    "title": "Cadangan: 39 JALUR MENJADI 143",
    "text": [
     "Versi website",
@@ -287,7 +299,7 @@
    ]
   },
   {
-   "n": 19,
+   "n": 20,
    "title": "Cadangan: REKAMAN GPX DIRAPIKAN",
    "text": [
     "Kualitas data",
