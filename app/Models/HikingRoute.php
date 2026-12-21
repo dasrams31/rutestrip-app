@@ -38,6 +38,21 @@ class HikingRoute extends Model
     /** Turned down by an admin; stays hidden, the sender sees the note. */
     public const REJECTED = 'rejected';
 
+    /**
+     * GPX downloads are blocked for closed mountains (owner order, 21 December
+     * 2026): Merapi and Semeru summit routes cannot be downloaded while the
+     * trails are officially closed. A Ranu Kumbolo route stays downloadable.
+     */
+    public function gpxDownloadBlocked(): bool
+    {
+        $name = mb_strtolower((string) $this->name);
+        if (str_contains($name, 'ranu kumbolo')) {
+            return false;
+        }
+
+        return str_contains($name, 'merapi') || str_contains($name, 'semeru');
+    }
+
     protected $fillable = [
         'name',
         'description',

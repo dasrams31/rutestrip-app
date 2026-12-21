@@ -90,7 +90,7 @@
                             <a href="{{ route('routes.plan', $route) }}" class="inline-flex items-center gap-1.5 min-h-[44px] font-semibold text-[#047857] underline decoration-[#047857]/40 underline-offset-4 hover:text-[#053b30]">
                                 <x-icon name="calendar" class="w-4 h-4 shrink-0" />{{ __('Buat rencana pendakian') }}<span class="sr-only">: {{ $route->name }}</span>
                             </a>
-                            @if($route->activeGpxVersion)
+                            @if($route->activeGpxVersion && ! $route->gpxDownloadBlocked())
                             <a href="{{ route('routes.provenance.download-version', [$route, $route->activeGpxVersion]) }}" class="inline-flex items-center gap-1.5 min-h-[44px] font-semibold text-[#047857] underline decoration-[#047857]/40 underline-offset-4 hover:text-[#053b30]">
                                 <x-icon name="download" class="w-4 h-4 shrink-0" />{{ __('Unduh GPX') }}<span class="sr-only">: {{ $route->name }}</span>
                             </a>

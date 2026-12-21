@@ -53,11 +53,13 @@
                     <div><dt class="text-sm rs-muted">{{ __('Diunggah') }}</dt><dd class="mt-2 font-semibold">{{ $active->created_at->translatedFormat('j M Y') }}</dd></div>
                     @endif
                 </dl>
-                @if($active)
+                @if($active && ! $route->gpxDownloadBlocked())
                 <a href="{{ route('routes.provenance.download-version', [$route, $active]) }}" class="rs-btn w-full sm:w-auto self-start">
                     <x-icon name="arrow-up" class="w-5 h-5 rotate-180" /> {{ __('Unduh GPX yang dipakai') }}
                 </a>
                 @guest<p class="text-sm rs-muted">{{ __('Perlu masuk atau daftar dulu untuk mengunduh GPX.') }}</p>@endguest
+                @elseif($active)
+                <p class="text-sm font-semibold text-red-700">{{ __('GPX tidak bisa diunduh, jalurnya sedang ditutup.') }}</p>
                 @endif
             </div>
         </section>
@@ -94,7 +96,9 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2 shrink-0">
+                                @unless($route->gpxDownloadBlocked())
                                 <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="rs-btn-ghost rs-btn-sm">{{ __('Unduh GPX') }}</a>
+                                @endunless
                                 @if($isAdmin)
                                 <form action="{{ route('routes.provenance.verify', [$route, $version]) }}" method="POST">
                                     @csrf

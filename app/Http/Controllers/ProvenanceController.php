@@ -189,6 +189,10 @@ class ProvenanceController extends Controller
     {
         $this->authorizeRouteVersion($route, $version);
 
+        if ($route->gpxDownloadBlocked()) {
+            abort(403, __('File GPX jalur ini tidak bisa diunduh. Jalur pendakiannya saat ini masih ditutup dan dilarang dilalui, jadi kami tidak membagikan file jalurnya. Keselamatan tetap yang utama.'));
+        }
+
         if (! Auth::check()) {
             $request->session()->put('url.intended', route('routes.show', $route));
 

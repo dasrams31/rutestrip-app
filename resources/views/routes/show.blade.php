@@ -178,10 +178,12 @@
                 <a href="#ulasan" class="inline-flex items-center gap-2 min-h-[48px] rounded-lg px-4 font-semibold text-white hover:bg-white/10">
                     <x-icon name="chat" class="w-5 h-5" /> {{ $reviewCount ? __($reviewCount === 1 ? '1 ulasan' : ':count ulasan', ['count' => $reviewCount]) : __('Ulasan') }}
                 </a>
-                @if($version)
+                @if($version && ! $route->gpxDownloadBlocked())
                 <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="inline-flex items-center gap-2 min-h-[48px] rounded-lg px-4 font-semibold text-white hover:bg-white/10">
                     <x-icon name="arrow-up" class="w-5 h-5 rotate-180" /> {{ __('Unduh GPX') }}
                 </a>
+                @elseif($version)
+                <span class="inline-flex items-center gap-2 min-h-[48px] rounded-lg px-4 font-semibold text-[#fecaca]">{{ __('GPX tidak bisa diunduh, jalurnya sedang ditutup.') }}</span>
                 @endif
                 <p x-show="error" x-cloak x-text="error" class="w-full text-sm font-semibold text-[#fecaca]" role="alert"></p>
                 @guest
@@ -217,14 +219,16 @@
                         <button type="button" data-map-png class="rs-btn-ghost rs-btn-sm">
                             <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh gambar peta (PNG)') }}</span>
                         </button>
-                        @if($version)
+                        @if($version && ! $route->gpxDownloadBlocked())
                         <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="rs-btn-ghost rs-btn-sm">
                             <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh jalur (GPX)') }}</span>
                         </a>
-                        @endif
                         <button type="button" data-map-geojson class="rs-btn-ghost rs-btn-sm">
                             <x-icon name="download" class="w-5 h-5 shrink-0" /><span>{{ __('Unduh jalur (GeoJSON)') }}</span>
                         </button>
+                        @elseif($version)
+                        <span class="text-sm font-semibold text-red-700">{{ __('GPX tidak bisa diunduh, jalurnya sedang ditutup.') }}</span>
+                        @endif
                     </div>
                     <p class="mt-2 text-sm text-rs-muted">{{ __('Gambar peta memakai jenis peta yang sedang dipilih. File GPX dan GeoJSON bisa dibuka di aplikasi RuteStrip atau aplikasi GPS lain.') }}</p>
                     <p data-map-download-status role="status" class="mt-1 text-sm font-semibold text-rs-z9" hidden></p>
@@ -661,8 +665,12 @@
                         <code class="block text-xs bg-rs-paper border border-rs-line rounded-lg p-3 break-all text-rs-ink">{{ $version->file_hash }}</code>
                     </div>
                     <div class="flex flex-col gap-2">
+                        @if($route->gpxDownloadBlocked())
+                        <p class="text-sm font-semibold text-red-700">{{ __('GPX tidak bisa diunduh, jalurnya sedang ditutup.') }}</p>
+                        @else
                         <a href="{{ route('routes.provenance.download-version', [$route, $version]) }}" class="rs-btn-ghost rs-btn-sm">{{ __('Unduh file GPX') }}</a>
                         @guest<p class="text-sm rs-muted">{{ __('Perlu masuk atau daftar dulu untuk mengunduh GPX.') }}</p>@endguest
+                        @endif
                         <a href="{{ route('routes.provenance', $route) }}" class="inline-flex items-center justify-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat riwayat versi') }}</a>
                     </div>
                     @else
