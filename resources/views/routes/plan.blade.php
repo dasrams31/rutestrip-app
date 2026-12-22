@@ -304,6 +304,34 @@
             </ul>
         </section>
 
+        {{-- Keep the plan on the account (TripPlan). Guests sign in first and come back to this plan. --}}
+        <section id="simpan" class="rs-card p-4 sm:p-6" aria-labelledby="save-title">
+            <h2 id="save-title" class="rs-display uppercase text-2xl text-rs-z9 leading-none">{{ __('Simpan rencana') }}</h2>
+            @if (session('plan_saved'))
+            <p class="mt-3 font-semibold text-[#065f46]" role="status">{{ session('plan_saved') }}</p>
+            @elseif (session('plan_full'))
+            <p class="mt-3 font-semibold text-[#991b1b]" role="alert">{{ session('plan_full') }}</p>
+            @endif
+            @auth
+                @if ($savedPlan)
+                <p class="mt-2 rs-muted" data-plan-saved>{{ __('Rencana dengan isian ini sudah ada di dashboard akunmu.') }}</p>
+                <a href="{{ route('user.dashboard') }}#rencana-tersimpan" class="inline-flex items-center min-h-[44px] font-semibold text-rs-z7 underline underline-offset-4">{{ __('Lihat rencana tersimpan') }}</a>
+                @else
+                <p class="mt-2 rs-muted">{{ __('Simpan isian rencana ini ke akunmu, lalu buka lagi kapan saja dari dashboard.') }}</p>
+                <form method="POST" action="{{ route('routes.plan.store', $route) }}" class="mt-3">
+                    @csrf
+                    @foreach ($planQuery as $name => $value)
+                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                    @endforeach
+                    <button type="submit" class="rs-btn w-full sm:w-auto">{{ __('Simpan ke akunku') }}</button>
+                </form>
+                @endif
+            @else
+            <p class="mt-2 rs-muted">{{ __('Masuk dulu untuk menyimpan rencana ini ke akunmu. Setelah masuk kamu kembali ke rencana yang sama.') }}</p>
+            <a href="{{ route('routes.plan.login', [$route] + $planQuery) }}" rel="nofollow" class="rs-btn mt-3 w-full sm:w-auto">{{ __('Masuk untuk menyimpan') }}</a>
+            @endauth
+        </section>
+
         {{-- Share: the plan is the address of this page. --}}
         <section id="bagikan" class="rs-card p-4 sm:p-6" aria-labelledby="share-title" x-data="planShare(@js($shareText))">
             <h2 id="share-title" class="rs-display uppercase text-2xl text-rs-z9 leading-none">{{ __('Kirim ke orang rumah') }}</h2>

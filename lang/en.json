@@ -2481,5 +2481,22 @@
     "Patokan umum pendaki: beban tas tidak lebih dari :p% berat badan. Kurangi bawaan atau bagi dengan teman serombongan.": "A common rule of thumb among hikers: a pack of no more than :p% of your body weight. Carry less or share the load with your group.",
     "Letak pos resmi belum ada di data jalur. Waktu jalan naik dibagi rata menurut jumlah pos yang kamu isi, jadi jam tiba di pos yang sebenarnya bisa berbeda.": "The official post locations are not in the trail data yet. The walk up is split evenly by the number of posts you entered, so the real arrival times at the posts can differ.",
     "Istirahat di pos hanya dihitung saat naik. Waktu turun tetap dua pertiga waktu jalan naik.": "Rests at the posts are counted on the way up only. The way down stays two thirds of the walking time up.",
-    "Pengaruh beban dihitung dengan persamaan Pandolf (1977): tenaga yang sama dengan jalan tanpa beban, tetapi kecepatan turun karena berat tas.": "The effect of the load uses the Pandolf equation (1977): the same effort as walking without a pack, but a lower speed because of the pack weight."
+    "Pengaruh beban dihitung dengan persamaan Pandolf (1977): tenaga yang sama dengan jalan tanpa beban, tetapi kecepatan turun karena berat tas.": "The effect of the load uses the Pandolf equation (1977): the same effort as walking without a pack, but a lower speed because of the pack weight.",
+    "Simpan rencana": "Save this plan",
+    "Rencana dengan isian ini sudah ada di dashboard akunmu.": "A plan with these inputs is already on your account dashboard.",
+    "Lihat rencana tersimpan": "See saved plans",
+    "Simpan isian rencana ini ke akunmu, lalu buka lagi kapan saja dari dashboard.": "Save these plan inputs to your account, then open them again any time from the dashboard.",
+    "Simpan ke akunku": "Save to my account",
+    "Masuk dulu untuk menyimpan rencana ini ke akunmu. Setelah masuk kamu kembali ke rencana yang sama.": "Sign in first to save this plan to your account. After signing in you come back to the same plan.",
+    "Rencana ini sudah tersimpan di dashboard.": "This plan is already saved on your dashboard.",
+    "Kamu sudah menyimpan :n rencana. Hapus salah satu di dashboard sebelum menyimpan yang baru.": "You have saved :n plans. Delete one on the dashboard before saving a new one.",
+    "Rencana tersimpan. Kamu bisa membukanya lagi dari dashboard.": "Plan saved. You can open it again from the dashboard.",
+    "Rencana dihapus.": "Plan deleted.",
+    "Rencana tersimpan": "Saved plans",
+    "mulai :t": "start :t",
+    ":n pos": ":n posts",
+    "tas :kg kg": "pack :kg kg",
+    "Tanggal sudah lewat": "Date has passed",
+    "Belum ada rencana tersimpan.": "No saved plans yet.",
+    "Buka halaman jalur, pilih Buat rencana pendakian, lalu tekan Simpan ke akunku.": "Open a trail page, choose Plan this hike, then press Save to my account."
 }

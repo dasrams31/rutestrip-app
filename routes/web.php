@@ -124,6 +124,10 @@ Route::get('/routes/{route}/review/login', [RouteConditionsController::class, 'l
 Route::middleware('auth')->group(function () {
     Route::post('/routes/{route}/review', [RouteController::class, 'storeReview'])->name('routes.review.store');
     // Trail condition report from a hiker; public after an admin approves it.
+    // Saved trip plans: keep the inputs of "Rencana pendakian" on the account.
+    Route::get('/routes/{route}/rencana/masuk', [\App\Http\Controllers\TripPlanController::class, 'signedIn'])->name('routes.plan.login');
+    Route::post('/routes/{route}/rencana/simpan', [\App\Http\Controllers\TripPlanController::class, 'store'])->middleware('throttle:20,1,trip-plan')->name('routes.plan.store');
+    Route::delete('/user/rencana/{plan}', [\App\Http\Controllers\TripPlanController::class, 'destroy'])->whereNumber('plan')->name('user.plans.destroy');
     Route::post('/routes/{route}/laporan', [\App\Http\Controllers\TrailReportController::class, 'store'])->middleware('throttle:5,1,trail-report')->name('routes.trail-reports.store');
     Route::get('/routes/{route}/versions/create', [ProvenanceController::class, 'createVersion'])->name('routes.versions.create');
     Route::post('/routes/{route}/versions', [ProvenanceController::class, 'storeVersion'])->name('routes.versions.store');

@@ -142,6 +142,39 @@
             </section>
         </div>
 
+        {{-- Saved trip plans (TripPlan): the inputs only, the schedule is worked out again on the plan page. --}}
+        <section id="rencana-tersimpan" class="mt-10 min-w-0" aria-labelledby="plans-title" data-dash="plans">
+            <h2 id="plans-title" class="rs-display uppercase text-3xl sm:text-4xl leading-none text-[#053b30]">{{ __('Rencana tersimpan') }}</h2>
+            @if($tripPlans->count() > 0)
+            <ul class="mt-3 rs-card divide-y divide-[#ece9de]">
+                @foreach($tripPlans as $plan)
+                <li class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" data-plan="{{ $plan->id }}">
+                    <div class="min-w-0">
+                        <a href="{{ route('routes.plan', [$plan->route] + $plan->planQuery()) }}" class="font-semibold text-[#053b30] underline decoration-[#dcd8c9] underline-offset-4 hover:decoration-[#047857] break-words">{{ $plan->route->name }}</a>
+                        <p class="mt-1 text-sm rs-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span>{{ $plan->hike_date->copy()->locale(app()->getLocale())->translatedFormat('l, j F Y') }}</span>
+                            <span class="rs-num">{{ __('mulai :t', ['t' => str_replace(':', $isEn ? ':' : '.', $plan->start)]) }}</span>
+                            @if($plan->stops > 0)<span>{{ __(':n pos', ['n' => $plan->stops]) }}</span>@endif
+                            @if($plan->load > 0)<span>{{ __('tas :kg kg', ['kg' => $plan->load]) }}</span>@endif
+                            @if($plan->isPast())<span class="rs-chip rs-chip-plain">{{ __('Tanggal sudah lewat') }}</span>@endif
+                        </p>
+                    </div>
+                    <form method="POST" action="{{ route('user.plans.destroy', $plan->id) }}" class="shrink-0">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex items-center min-h-[44px] font-semibold text-[#991b1b] underline underline-offset-4">{{ __('Hapus') }}<span class="sr-only">: {{ $plan->route->name }}</span></button>
+                    </form>
+                </li>
+                @endforeach
+            </ul>
+            @else
+            <div class="mt-3 rs-card p-6">
+                <p class="font-semibold">{{ __('Belum ada rencana tersimpan.') }}</p>
+                <p class="mt-1 rs-muted">{{ __('Buka halaman jalur, pilih Buat rencana pendakian, lalu tekan Simpan ke akunku.') }}</p>
+            </div>
+            @endif
+        </section>
+
         <div class="mt-10 lg:grid lg:grid-cols-12 lg:gap-8">
             {{-- Hiking record: title, numbers and badges from issued certificates (BadgeService). --}}
             <section class="lg:col-span-7 min-w-0" aria-labelledby="hiking-title" data-dash="hiking">

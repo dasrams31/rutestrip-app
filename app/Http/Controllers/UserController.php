@@ -52,9 +52,14 @@ class UserController extends Controller
         // Live position links that are still open (started in the Android app).
         $liveShares = LiveShare::active()->where('user_id', $user->id)->orderByDesc('id')->get();
 
+        // Saved trip plans: the coming ones first, then the ones already over.
+        $today = \Carbon\Carbon::now(\App\Services\RouteConditionsService::TIMEZONE)->format('Y-m-d');
+        $tripPlans = \App\Models\TripPlan::where('user_id', $user->id)->whereHas('route')->with('route')->get()
+            ->sortBy(fn ($plan) => [$plan->hike_date->format('Y-m-d') < $today ? 1 : 0, $plan->hike_date->format('Y-m-d'), $plan->start])->values();
+
         return view('user.dashboard', compact(
             'user', 'stats', 'recentFavorites', 'recentSearches', 'hiking', 'pendingCertificates',
-            'social', 'submissions', 'submissionTotal', 'liveShares',
+            'social', 'submissions', 'submissionTotal', 'liveShares', 'tripPlans',
         ));
     }
 
