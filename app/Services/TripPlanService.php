@@ -17,6 +17,14 @@ use Carbon\Carbon;
  *  - up   = Naismith time x pace factor (Naismith itself assumes a fit walker, no breaks)
  *  - down = two thirds of the way up (rule of thumb)
  *  - turn around so that you are back BUFFER_MINUTES before sunset
+ *
+ * Two optional inputs (added after the thesis defence, December 2026):
+ *  - stops: the walk up is cut into equal shares of walking time, with a rest at each stop.
+ *    The official "pos" of a trail are not in the data, so the stops are estimates and the
+ *    page says so. Where the route has an elevation profile each stop gets its km and height.
+ *  - load: a backpack slows the walk. The factor keeps the energy cost of the unloaded
+ *    Naismith walk and solves the Pandolf load-carriage equation (Pandolf, Givoni and
+ *    Goldman, 1977) for the speed with the pack on.
  */
 class TripPlanService
 {
@@ -40,6 +48,80 @@ class TripPlanService
 
     /** How far ahead a plan can be made. */
     public const MAX_DAYS_AHEAD = 366;
+
+    /** Rest stops on the way up: how many at most, and minutes of rest at each. */
+    public const MAX_STOPS    = 10;
+    public const DEFAULT_REST = 10;
+    public const MAX_REST     = 60;
+
+    /** Backpack (kg) and body weight (kg) for the load factor. */
+    public const MAX_LOAD       = 40;
+    public const DEFAULT_WEIGHT = 60;
+    public const MIN_WEIGHT     = 35;
+    public const MAX_WEIGHT     = 150;
+
+    /** Terrain factor of the Pandolf equation: 1.0 is a paved road, 1.2 light brush. */
+    public const TERRAIN = 1.2;
+
+    /** A pack above this share of the body weight gets a note (common rule of thumb). */
+    public const LOAD_SHARE_NOTE = 0.2;
+
+    /** The load never stretches the walk beyond this. */
+    public const MAX_LOAD_FACTOR = 2.0;
+
+    /**
+     * Cleans the optional inputs: number of stops, minutes of rest per stop, pack weight
+     * and body weight. Anything missing or out of range falls back to "no stops, no load".
+     *
+     * @return array{stops: int, rest: int, load: int, weight: int}
+     */
+    public function extras(mixed $stops, mixed $rest, mixed $load, mixed $weight): array
+    {
+        $int = fn (mixed $value, int $min, int $max, int $default) => is_scalar($value) && preg_match('/^\d{1,3}$/', (string) $value)
+            && (int) $value >= $min && (int) $value <= $max ? (int) $value : $default;
+
+        return [
+            'stops'  => $int($stops, 0, self::MAX_STOPS, 0),
+            'rest'   => $int($rest, 0, self::MAX_REST, self::DEFAULT_REST),
+            'load'   => $int($load, 0, self::MAX_LOAD, 0),
+            'weight' => $int($weight, self::MIN_WEIGHT, self::MAX_WEIGHT, self::DEFAULT_WEIGHT),
+        ];
+    }
+
+    /**
+     * How much longer the walk takes with a pack of $load kg for a person of $weight kg.
+     *
+     * Pandolf: M = 1.5 W + 2.0 (W + L)(L / W)^2 + n (W + L)(1.5 V^2 + 0.35 V G), with W and L
+     * in kg, V in m/s, G the grade in percent and n the terrain factor. The unloaded walker
+     * moves at the Naismith speed V0 of this route; with the pack on, the same M gives a
+     * lower speed V. The factor is V0 / V, never below 1 and capped at MAX_LOAD_FACTOR.
+     */
+    public function loadFactor(HikingRoute $route, int $weight, int $load): float
+    {
+        if ($load <= 0 || $weight <= 0) {
+            return 1.0;
+        }
+
+        $hours = (float) $route->naismith_duration_hour;
+        $km = (float) $route->distance_km;
+        if ($hours <= 0 || $km <= 0) {
+            return min(self::MAX_LOAD_FACTOR, ($weight + $load) / $weight);
+        }
+
+        $v0 = $km * 1000 / ($hours * 3600);
+        $grade = max((float) $route->average_grade_pct, 0.0);
+        $moving = self::TERRAIN * $weight * (1.5 * $v0 ** 2 + 0.35 * $v0 * $grade);
+        $target = ($moving - 2.0 * ($weight + $load) * ($load / $weight) ** 2) / (self::TERRAIN * ($weight + $load));
+        if ($target <= 0) {
+            return self::MAX_LOAD_FACTOR;
+        }
+
+        // 1.5 V^2 + 0.35 G V - target = 0
+        $b = 0.35 * $grade;
+        $v = (-$b + sqrt($b ** 2 + 6 * $target)) / 3;
+
+        return $v > 0 ? max(1.0, min(self::MAX_LOAD_FACTOR, $v0 / $v)) : self::MAX_LOAD_FACTOR;
+    }
 
     /**
      * Cleans the query string: anything missing or wrong falls back to tomorrow, 06:00, normal pace.
@@ -75,8 +157,9 @@ class TripPlanService
      * "returns" is false for routes that do not end on a summit (crossings, loops, crater
      * walks): their Naismith time is the whole walk, so there is no way down to add.
      */
-    public function schedule(HikingRoute $route, Carbon $date, string $start, string $pace): ?array
+    public function schedule(HikingRoute $route, Carbon $date, string $start, string $pace, array $extras = []): ?array
     {
+        $extras += ['stops' => 0, 'rest' => self::DEFAULT_REST, 'load' => 0, 'weight' => self::DEFAULT_WEIGHT];
         $hours = (float) $route->naismith_duration_hour;
         if ($hours <= 0) {
             return null;
@@ -84,8 +167,12 @@ class TripPlanService
 
         $tz = RouteConditionsService::TIMEZONE;
         $returns = $route->summit_route !== false;
-        $up = (int) round($hours * 60 * (self::PACES[$pace] ?? self::PACES[self::DEFAULT_PACE]));
-        $down = $returns ? (int) round($up * self::DOWN_SHARE) : 0;
+        $factor = $this->loadFactor($route, $extras['weight'], $extras['load']);
+        // Walking only; the rests at the stops come on top, on the way up.
+        $walk = (int) round($hours * 60 * (self::PACES[$pace] ?? self::PACES[self::DEFAULT_PACE]) * $factor);
+        $rest = $extras['stops'] * $extras['rest'];
+        $up = $walk + $rest;
+        $down = $returns ? (int) round($walk * self::DOWN_SHARE) : 0;
 
         $begin = Carbon::parse($date->format('Y-m-d') . ' ' . $start, $tz);
         $top = $begin->copy()->addMinutes($up);
@@ -98,6 +185,16 @@ class TripPlanService
             'returns'      => $returns,
             'up_minutes'   => $up,
             'down_minutes' => $down,
+            'walk_minutes' => $walk,
+            'rest_minutes' => $rest,
+            'rest_each'    => $extras['rest'],
+            'stops'        => $this->stops($route, $begin, $walk, $extras['stops'], $extras['rest']),
+            'load'         => $extras['load'],
+            'weight'       => $extras['weight'],
+            'load_factor'  => $factor,
+            // Walking minutes the pack adds to the way up.
+            'load_minutes' => $walk - (int) round($hours * 60 * (self::PACES[$pace] ?? self::PACES[self::DEFAULT_PACE])),
+            'load_share'   => $extras['load'] > 0 ? $extras['load'] / $extras['weight'] : 0.0,
             'start'        => $begin,
             'top'          => $top,
             'back'         => $back,
@@ -110,6 +207,55 @@ class TripPlanService
             'latest_start' => $turn?->copy()->subMinutes($up),
             'dark_start'   => $sunrise ? $begin->lt($sunrise) : false,
         ];
+    }
+
+    /**
+     * The stops on the way up: $count points that cut the walking time into equal shares.
+     * Each has the clock time of arrival and of leaving again, and, when the route has an
+     * elevation profile, the km and height where the Naismith time reaches that share.
+     */
+    private function stops(HikingRoute $route, Carbon $begin, int $walk, int $count, int $rest): array
+    {
+        if ($count < 1) {
+            return [];
+        }
+
+        // [minutes so far, km, metres] along the profile, by Naismith: 5 km/h plus 1 h per 600 m up.
+        $marks = null;
+        $profile = app(RouteConditionsService::class)->points($route, false)['profile'] ?? null;
+        if (is_array($profile) && count($profile) >= 2) {
+            $time = 0.0;
+            $marks = [[0.0, (float) $profile[0][0], (float) $profile[0][1]]];
+            for ($i = 1, $n = count($profile); $i < $n; $i++) {
+                $time += max($profile[$i][0] - $profile[$i - 1][0], 0) / 5 + max($profile[$i][1] - $profile[$i - 1][1], 0) / 600;
+                $marks[] = [$time, (float) $profile[$i][0], (float) $profile[$i][1]];
+            }
+            if ($time <= 0) {
+                $marks = null;
+            }
+        }
+
+        $stops = [];
+        for ($n = 1; $n <= $count; $n++) {
+            $share = $n / ($count + 1);
+            $arrive = $begin->copy()->addMinutes((int) round($share * $walk) + ($n - 1) * $rest);
+            $km = $metres = null;
+            if ($marks) {
+                $at = $share * $marks[count($marks) - 1][0];
+                foreach ($marks as $i => $mark) {
+                    if ($i > 0 && $mark[0] >= $at) {
+                        $before = $marks[$i - 1];
+                        $part = $mark[0] > $before[0] ? ($at - $before[0]) / ($mark[0] - $before[0]) : 0.0;
+                        $km = round($before[1] + $part * ($mark[1] - $before[1]), 1);
+                        $metres = (int) round($before[2] + $part * ($mark[2] - $before[2]));
+                        break;
+                    }
+                }
+            }
+            $stops[] = ['n' => $n, 'arrive' => $arrive, 'leave' => $arrive->copy()->addMinutes($rest), 'km' => $km, 'elevation_m' => $metres];
+        }
+
+        return $stops;
     }
 
     /**

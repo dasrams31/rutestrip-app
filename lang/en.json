@@ -2465,5 +2465,21 @@
     "Ajukan sertifikatmu": "Request your certificate",
     "Iklan": "Advertisement",
     "Anggota dan sertifikat RuteStrip saat ini": "RuteStrip members and certificates right now",
-    "sertifikat pendakian terbit": "hike certificates issued"
+    "sertifikat pendakian terbit": "hike certificates issued",
+    "Berhenti di pos dan beban tas": "Rest stops and pack weight",
+    "Boleh dikosongkan. Isi jumlah pos jalur ini kalau kamu tahu, dan berat tas yang kamu bawa.": "Optional. Enter the number of rest posts on this trail if you know it, and the weight of your pack.",
+    "Jumlah pos": "Number of posts",
+    "Istirahat per pos (menit)": "Rest per post (minutes)",
+    "Berat tas (kg)": "Pack weight (kg)",
+    "Berat badan (kg)": "Body weight (kg)",
+    "Perkiraan tiba di pos :n": "Estimated arrival at post :n",
+    "istirahat :m menit, lanjut jalan :t": "rest :m minutes, walk on at :t",
+    "sekitar km :km, ketinggian :m m": "around km :km, elevation :m m",
+    "istirahat :t": "rest :t",
+    "Beban tas :kg kg.": "Pack weight :kg kg.",
+    "Itu :p% dari berat badanmu (:w kg), dan menambah waktu jalan naik sekitar :t.": "That is :p% of your body weight (:w kg), and adds about :t to the walk up.",
+    "Patokan umum pendaki: beban tas tidak lebih dari :p% berat badan. Kurangi bawaan atau bagi dengan teman serombongan.": "A common rule of thumb among hikers: a pack of no more than :p% of your body weight. Carry less or share the load with your group.",
+    "Letak pos resmi belum ada di data jalur. Waktu jalan naik dibagi rata menurut jumlah pos yang kamu isi, jadi jam tiba di pos yang sebenarnya bisa berbeda.": "The official post locations are not in the trail data yet. The walk up is split evenly by the number of posts you entered, so the real arrival times at the posts can differ.",
+    "Istirahat di pos hanya dihitung saat naik. Waktu turun tetap dua pertiga waktu jalan naik.": "Rests at the posts are counted on the way up only. The way down stays two thirds of the walking time up.",
+    "Pengaruh beban dihitung dengan persamaan Pandolf (1977): tenaga yang sama dengan jalan tanpa beban, tetapi kecepatan turun karena berat tas.": "The effect of the load uses the Pandolf equation (1977): the same effort as walking without a pack, but a lower speed because of the pack weight."
 }

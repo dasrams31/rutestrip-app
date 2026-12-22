@@ -61,7 +61,8 @@
         {{-- The three inputs. A plain GET form: the result is a link that can be shared. --}}
         <section class="rs-card p-4 sm:p-6" aria-labelledby="plan-form-title">
             <h2 id="plan-form-title" class="rs-display uppercase text-2xl text-rs-z9 leading-none">{{ __('Kapan dan seberapa cepat') }}</h2>
-            <form method="GET" action="{{ route('routes.plan', $route) }}" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto] gap-4 items-end">
+            <form method="GET" action="{{ route('routes.plan', $route) }}" class="mt-4 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr] gap-4 items-end">
                 <div>
                     <label for="tanggal" class="rs-label">{{ __('Tanggal') }}</label>
                     <input type="date" name="tanggal" id="tanggal" value="{{ $dateValue }}" min="{{ $today->format('Y-m-d') }}"
@@ -79,7 +80,33 @@
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="rs-btn w-full lg:w-auto">{{ __('Hitung') }}</button>
+                </div>
+
+                {{-- Optional: rests at the stops and the weight of the pack (TripPlanService::extras). --}}
+                <fieldset id="plan-extras">
+                    <legend class="font-semibold">{{ __('Berhenti di pos dan beban tas') }}</legend>
+                    <p class="mt-1 text-sm rs-muted">{{ __('Boleh dikosongkan. Isi jumlah pos jalur ini kalau kamu tahu, dan berat tas yang kamu bawa.') }}</p>
+                    <div class="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label for="pos" class="rs-label">{{ __('Jumlah pos') }}</label>
+                            <input type="number" name="pos" id="pos" inputmode="numeric" min="0" max="{{ \App\Services\TripPlanService::MAX_STOPS }}" value="{{ $extras['stops'] }}" class="rs-input">
+                        </div>
+                        <div>
+                            <label for="istirahat" class="rs-label">{{ __('Istirahat per pos (menit)') }}</label>
+                            <input type="number" name="istirahat" id="istirahat" inputmode="numeric" min="0" max="{{ \App\Services\TripPlanService::MAX_REST }}" value="{{ $extras['rest'] }}" class="rs-input">
+                        </div>
+                        <div>
+                            <label for="beban" class="rs-label">{{ __('Berat tas (kg)') }}</label>
+                            <input type="number" name="beban" id="beban" inputmode="numeric" min="0" max="{{ \App\Services\TripPlanService::MAX_LOAD }}" value="{{ $extras['load'] }}" class="rs-input">
+                        </div>
+                        <div>
+                            <label for="berat" class="rs-label">{{ __('Berat badan (kg)') }}</label>
+                            <input type="number" name="berat" id="berat" inputmode="numeric" min="{{ \App\Services\TripPlanService::MIN_WEIGHT }}" max="{{ \App\Services\TripPlanService::MAX_WEIGHT }}" value="{{ $extras['weight'] }}" class="rs-input">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="rs-btn w-full sm:w-auto">{{ __('Hitung') }}</button>
             </form>
         </section>
 
@@ -96,9 +123,21 @@
                         <span class="rs-display rs-num text-3xl text-rs-z9 w-24 shrink-0">{{ $clock($schedule['start']) }}</span>
                         <span>{{ __('Mulai jalan dari basecamp') }}</span>
                     </li>
+                    {{-- Estimated stops: equal shares of the walking time, not the surveyed "pos". --}}
+                    @foreach ($schedule['stops'] as $stop)
+                    <li class="flex items-baseline gap-4 py-3 border-b rs-rule" data-stop="{{ $stop['n'] }}">
+                        <span class="rs-display rs-num text-3xl text-rs-z9 w-24 shrink-0">{{ $clock($stop['arrive']) }}</span>
+                        <span>
+                            {{ __('Perkiraan tiba di pos :n', ['n' => $stop['n']]) }}@if ($schedule['rest_each'] > 0), {{ __('istirahat :m menit, lanjut jalan :t', ['m' => $schedule['rest_each'], 't' => $clock($stop['leave'])]) }}@endif
+                            @if ($stop['km'] !== null)
+                            <span class="rs-muted">({{ __('sekitar km :km, ketinggian :m m', ['km' => number_format($stop['km'], 1, $isEn ? '.' : ',', ''), 'm' => number_format($stop['elevation_m'], 0, ',', $isEn ? ',' : '.')]) }})</span>
+                            @endif
+                        </span>
+                    </li>
+                    @endforeach
                     <li class="flex items-baseline gap-4 py-3 border-b rs-rule">
                         <span class="rs-display rs-num text-3xl text-rs-z9 w-24 shrink-0">{{ $clock($schedule['top']) }}</span>
-                        <span>{{ $returns ? __('Perkiraan tiba di puncak') : __('Perkiraan tiba di ujung jalur') }} <span class="rs-muted">({{ __('jalan :t', ['t' => $span($schedule['up_minutes'])]) }})</span></span>
+                        <span>{{ $returns ? __('Perkiraan tiba di puncak') : __('Perkiraan tiba di ujung jalur') }} <span class="rs-muted">({{ __('jalan :t', ['t' => $span($schedule['walk_minutes'])]) }}@if ($schedule['rest_minutes'] > 0), {{ __('istirahat :t', ['t' => $span($schedule['rest_minutes'])]) }}@endif)</span></span>
                     </li>
                     @if ($returns)
                     <li class="flex items-baseline gap-4 py-3 border-b rs-rule">
@@ -149,6 +188,17 @@
                     </p>
                 </div>
                 @endif
+            @endif
+            @if ($schedule && $schedule['load'] > 0)
+            <div id="plan-load" class="border-t rs-rule p-4 sm:px-6">
+                <p>
+                    <strong>{{ __('Beban tas :kg kg.', ['kg' => $schedule['load']]) }}</strong>
+                    {{ __('Itu :p% dari berat badanmu (:w kg), dan menambah waktu jalan naik sekitar :t.', ['p' => (int) round($schedule['load_share'] * 100), 'w' => $schedule['weight'], 't' => $span($schedule['load_minutes'])]) }}
+                    @if ($schedule['load_share'] > \App\Services\TripPlanService::LOAD_SHARE_NOTE)
+                    {{ __('Patokan umum pendaki: beban tas tidak lebih dari :p% berat badan. Kurangi bawaan atau bagi dengan teman serombongan.', ['p' => (int) round(\App\Services\TripPlanService::LOAD_SHARE_NOTE * 100)]) }}
+                    @endif
+                </p>
+            </div>
             @endif
             @if ($schedule && $schedule['dark_start'])
             <div class="border-t rs-rule p-4 sm:px-6">
@@ -276,6 +326,13 @@
                 <li>{{ __('Jalur ini tidak berakhir di puncak, jadi waktu jalan dihitung sekali jalan sampai ujung jalur, dengan batas aman :n menit sebelum matahari terbenam.', ['n' => \App\Services\TripPlanService::BUFFER_MINUTES]) }}</li>
                 @endif
                 <li>{{ __('Jam matahari dihitung dari tanggal dan lokasi basecamp. Di lereng yang tertutup punggungan, gelap datang lebih cepat.') }}</li>
+                @if ($schedule['stops'])
+                <li>{{ __('Letak pos resmi belum ada di data jalur. Waktu jalan naik dibagi rata menurut jumlah pos yang kamu isi, jadi jam tiba di pos yang sebenarnya bisa berbeda.') }}</li>
+                <li>{{ __('Istirahat di pos hanya dihitung saat naik. Waktu turun tetap dua pertiga waktu jalan naik.') }}</li>
+                @endif
+                @if ($schedule['load'] > 0)
+                <li>{{ __('Pengaruh beban dihitung dengan persamaan Pandolf (1977): tenaga yang sama dengan jalan tanpa beban, tetapi kecepatan turun karena berat tas.') }}</li>
+                @endif
                 <li>{{ __('Semua jam adalah perkiraan dalam WIB. Kondisi badan, cuaca, dan beban bisa mengubahnya.') }}</li>
             </ul>
         </section>

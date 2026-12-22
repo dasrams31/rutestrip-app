@@ -251,6 +251,95 @@ class TripPlanTest extends TestCase
         $this->getJson('/api/v1/routes/999999/plan')->assertNotFound();
     }
 
+    public function test_stops_add_rest_on_the_way_up_only(): void
+    {
+        $plans = app(TripPlanService::class);
+        $route = $this->route();
+        $day = Carbon::parse('2026-12-20', 'Asia/Jakarta');
+
+        $plain = $plans->schedule($route, $day, '06:00', 'cepat');
+        $s = $plans->schedule($route, $day, '06:00', 'cepat', $plans->extras('3', '10', null, null));
+
+        $this->assertSame([], $plain['stops']);
+        $this->assertSame(240, $s['walk_minutes']);
+        $this->assertSame(30, $s['rest_minutes']);
+        $this->assertSame(270, $s['up_minutes']);
+        $this->assertSame(160, $s['down_minutes']);          // rests do not stretch the way down
+        $this->assertSame('10:30', $s['top']->format('H:i'));
+
+        // Walking time in four equal shares of 60 minutes, 10 minutes of rest at each stop.
+        $this->assertSame(['07:00', '08:10', '09:20'], array_map(fn ($stop) => $stop['arrive']->format('H:i'), $s['stops']));
+        $this->assertSame(['07:10', '08:20', '09:30'], array_map(fn ($stop) => $stop['leave']->format('H:i'), $s['stops']));
+        // The test track climbs evenly from 1800 m to 3142 m: the middle stop is half way up.
+        $this->assertSame(2471, $s['stops'][1]['elevation_m']);
+        $this->assertEqualsWithDelta(11.1 / 2, $s['stops'][1]['km'], 0.06);
+        // The latest start moves with the longer way up.
+        $this->assertSame($s['turn']->copy()->subMinutes(270)->format('H:i'), $s['latest_start']->format('H:i'));
+    }
+
+    public function test_a_pack_slows_the_walk_by_the_pandolf_equation(): void
+    {
+        $plans = app(TripPlanService::class);
+        $route = $this->route(['average_grade_pct' => 12.8]);
+
+        $this->assertSame(1.0, $plans->loadFactor($route, 60, 0));
+
+        // By hand: V0 = 11100 m / 14400 s; with W 60, L 12, G 12.8, n 1.2 the loaded speed
+        // solves 1.5 V^2 + 4.48 V = target.
+        $v0 = 11100 / 14400;
+        $target = (1.2 * 60 * (1.5 * $v0 ** 2 + 0.35 * $v0 * 12.8) - 2 * 72 * (12 / 60) ** 2) / (1.2 * 72);
+        $v = (-4.48 + sqrt(4.48 ** 2 + 6 * $target)) / 3;
+        $factor = $plans->loadFactor($route, 60, 12);
+        $this->assertEqualsWithDelta($v0 / $v, $factor, 0.0001);
+        $this->assertGreaterThan(1.1, $factor);
+        $this->assertLessThan(1.3, $factor);
+
+        // Heavier pack, slower walk; an absurd load stops at the cap.
+        $this->assertGreaterThan($factor, $plans->loadFactor($route, 60, 20));
+        $this->assertSame(TripPlanService::MAX_LOAD_FACTOR, $plans->loadFactor($route, 35, 40));
+
+        $s = $plans->schedule($route, Carbon::parse('2026-12-20', 'Asia/Jakarta'), '06:00', 'cepat', $plans->extras(null, null, '12', '60'));
+        $this->assertSame((int) round(240 * $factor), $s['walk_minutes']);
+        $this->assertSame($s['walk_minutes'] - 240, $s['load_minutes']);
+        $this->assertEqualsWithDelta(0.2, $s['load_share'], 0.0001);
+    }
+
+    public function test_wrong_extras_fall_back_to_no_stops_and_no_load(): void
+    {
+        $plans = app(TripPlanService::class);
+
+        foreach ([[null, null, null, null], ['-1', '999', 'berat', '10'], ['11', '61', '41', '151'], ['2.5', '', [], '1e2']] as $bad) {
+            $this->assertSame(['stops' => 0, 'rest' => 10, 'load' => 0, 'weight' => 60], $plans->extras(...$bad), json_encode($bad));
+        }
+        $this->assertSame(['stops' => 4, 'rest' => 0, 'load' => 15, 'weight' => 72], $plans->extras('4', '0', '15', '72'));
+    }
+
+    public function test_plan_page_shows_the_stops_and_the_load(): void
+    {
+        $route = $this->route(['average_grade_pct' => 12.8]);
+
+        $plain = $this->get(route('routes.plan', [$route, 'tanggal' => '2026-12-20', 'mulai' => '06:00', 'tempo' => 'cepat']))->assertOk();
+        $plain->assertSee('name="pos"', false)->assertSee('name="beban"', false)
+            ->assertDontSee('data-stop=', false)->assertDontSee('id="plan-load"', false)
+            ->assertDontSee('Letak pos resmi belum ada di data jalur.');
+
+        $this->get(route('routes.plan', [$route, 'tanggal' => '2026-12-20', 'mulai' => '06:00', 'tempo' => 'cepat', 'pos' => 3, 'istirahat' => 10, 'beban' => 15, 'berat' => 60]))
+            ->assertOk()
+            ->assertSee('data-stop="3"', false)->assertDontSee('data-stop="4"', false)
+            ->assertSee('Perkiraan tiba di pos 1')
+            ->assertSee('istirahat 10 menit, lanjut jalan')
+            ->assertSee('ketinggian 2.471 m')
+            ->assertSee('id="plan-load"', false)
+            ->assertSee('Beban tas 15 kg.')
+            ->assertSee('Itu 25% dari berat badanmu (60 kg)')
+            ->assertSee('Patokan umum pendaki')
+            ->assertSee('Letak pos resmi belum ada di data jalur.')
+            ->assertSee('persamaan Pandolf (1977)')
+            // The link to share keeps the extra inputs.
+            ->assertSee(rawurlencode('pos=3'), false)->assertSee(rawurlencode('beban=15'), false)
+            ->assertDontSee('—');
+    }
+
     public function test_route_page_links_to_the_plan(): void
     {
         $route = $this->route();
