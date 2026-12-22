@@ -1,17 +1,16 @@
 <?php
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * MustVerifyEmail: a new account gets the "confirm your email" message (Registered event).
- * Nothing on the site is closed to an unverified account; Settings shows the state.
+ * Email verification is disabled for now (owner order, 21 December 2026): a new
+ * account can sign in and use every feature right away, no confirmation email.
  */
-class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference
 {
     use HasFactory, Notifiable;
 
@@ -21,14 +20,15 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return app(\App\Services\SsoService::class)->normalizeLocale($this->locale);
     }
 
-    /** A mail server that is down must not break sign-up: the link can be sent again from Settings. */
+    /** Verification is off: never send a confirmation email. */
     public function sendEmailVerificationNotification(): void
     {
-        try {
-            parent::sendEmailVerificationNotification();
-        } catch (\Throwable $e) {
-            report($e);
-        }
+    }
+
+    /** Verification is off: every account counts as verified. */
+    public function hasVerifiedEmail(): bool
+    {
+        return true;
     }
 
     protected $fillable = [

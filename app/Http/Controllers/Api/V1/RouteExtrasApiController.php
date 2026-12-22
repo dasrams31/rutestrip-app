@@ -135,7 +135,7 @@ class RouteExtrasApiController extends Controller
                 'change_log'   => $v->change_log,
                 'uploader'     => $v->uploader?->name ?? 'Tim RuteStrip',
                 'created_at'   => $v->created_at?->toIso8601String(),
-                'download_url' => route('routes.provenance.download-version', [$route, $v]),
+                'download_url' => $route->gpxDownloadBlocked() ? null : route('routes.provenance.download-version', [$route, $v]),
             ])->values(),
         ]);
     }

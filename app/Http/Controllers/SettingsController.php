@@ -56,19 +56,8 @@ class SettingsController extends Controller
         }
 
         $user->fill($validated);
-        // A new address has to be confirmed again; the link goes to the new inbox.
-        $newEmail = $user->isDirty('email');
-        if ($newEmail) {
-            $user->email_verified_at = null;
-        }
         $user->save();
         $this->reissueCookie($user);
-
-        if ($newEmail) {
-            $user->sendEmailVerificationNotification();
-
-            return redirect()->route('settings')->with('success', __('Profil disimpan. Email verifikasi dikirim ke :email.', ['email' => $user->email]));
-        }
 
         return redirect()->route('settings')->with('success', __('account.settings.profile_saved'));
     }
